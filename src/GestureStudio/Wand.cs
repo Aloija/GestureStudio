@@ -11,10 +11,21 @@ partial class Studio {
  }
  void ClearWand(bool erase){
   wandVersion++;if(wandLayer!=null)wandLayer.Source=null;
-  if(erase){wandVisible=false;sketch.Future.Clear();sketch.Seeds.Clear();}
+  if(erase){sketch.Removed=null;sketch.Restored=false;wandVisible=false;sketch.Future.Clear();sketch.Seeds.Clear();}
  }
  record struct WandStep(Point pt,bool add,int variant);
+ void DeleteSelection(){
+  if(sketch.Seeds.Count==0)return;
+  sketch.Removed=sketch.Seeds.ToArray();sketch.Restored=false;
+  sketch.Future.Clear();sketch.Seeds.Clear();wandVisible=true;RefreshWand();
+ }
  void WandHistory(bool redo){
+  if(sketch.Removed!=null){
+   if(!redo&&sketch.Seeds.Count==0&&!sketch.Restored){
+    sketch.Seeds.AddRange(sketch.Removed);sketch.Restored=true;wandVisible=true;RefreshWand();return;
+   }
+   if(redo&&sketch.Restored&&sketch.Future.Count==0){DeleteSelection();return;}
+  }
   var steps=sketch.Seeds;
   if(redo){if(!sketch.Future.TryPop(out var step))return;steps.Add(step);}
   else{if(steps.Count==0)return;sketch.Future.Push(steps[^1]);steps.RemoveAt(steps.Count-1);}
@@ -36,7 +47,7 @@ partial class Studio {
    (MenuState("Последняя область · средняя",variant==2),()=>Choose(2)),
    (MenuState("Последняя область · большая",variant==3),()=>Choose(3)),
    (wandVisible?"Скрыть":"Показать",()=>{wandVisible=!wandVisible;RefreshWand();}),
-   ("Очистить выделение",()=>{sketch.Future.Clear();sketch.Seeds.Clear();RefreshWand();}));
+   ("Очистить выделение · Del",DeleteSelection));
  }
  async void RefreshWand(){
   int id=++wandVersion;var src=raw;
@@ -60,6 +71,7 @@ partial class Studio {
   result.Freeze();return result;
  }
 }
+
 
 
 

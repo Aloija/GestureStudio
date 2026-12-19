@@ -146,7 +146,7 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  s.sketch.Seeds.Add(first);s.WandHistory(false);
  if(s.sketch.Seeds.Count!=0||s.sketch.Future.Count!=1)throw new Exception("undo click");
  s.WandHistory(true);if(s.sketch.Seeds.Single()!=first)throw new Exception("redo click");
- s.ClearWand(true);
+ s.sketch.Seeds.Add(second);s.DeleteSelection();if(s.sketch.Seeds.Count!=0||s.wandLayer.Source!=null)throw new Exception("Delete selection");s.WandHistory(false);if(!s.sketch.Seeds.SequenceEqual(new[]{first,second}))throw new Exception("Restore selection");s.WandHistory(true);if(s.sketch.Seeds.Count!=0)throw new Exception("Redo delete");s.ClearWand(true);
  if(File.Exists("sam-sample.jpg")){
   var refPhoto=Data.Decode("sam-sample.jpg",900);
   var output=Segment(refPhoto,new[]{(new Point(.45,.44),true)},2);
@@ -175,6 +175,7 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  s.Home();Render("filter.png");s.Start(false);Wait();if(s.current!=path+"a.jpg")throw new Exception("filtered session");s.Advance(true);s.Home();s.mode.SelectedIndex=0;s.rests.Text="0,60";s.Receive(new[]{path,path+"a.jpg",path});Wait();if(s.pool.Count!=1||s.run.Total!=2)throw new Exception("direct");s.ToggleStrip();Render("strip.png");var next=s.pool.Single();s.QueueNext(next);s.Advance(true);Wait();if(s.current!=next)throw new Exception("queue");s.Advance(true);File.WriteAllText("result.txt","PASS "+root);
  }catch(Exception e){File.WriteAllText("result.txt",e.ToString());Environment.ExitCode=1;}}
 }
+
 
 
 

@@ -6,7 +6,36 @@ partial class Studio{
  FrameworkElement sampleTray;
  DateTime lastInput;
  void Wake(){lastInput=DateTime.UtcNow;if(automatic&&focused)FocusMode(false);}
+ Point? focusPress;
+ void FocusDown(object sender,MouseButtonEventArgs e){
+  if(!focused||sessionLayer?.Children.Count!=1||e.ChangedButton!=MouseButton.Left)return;
+  e.Handled=true;
+  if(CaptureMouse())focusPress=e.GetPosition(this);
+  else FocusMode(false);
+ }
+ static bool FocusDrag(Point from,Point to)=>
+  Math.Abs(to.X-from.X)>=SystemParameters.MinimumHorizontalDragDistance||
+  Math.Abs(to.Y-from.Y)>=SystemParameters.MinimumVerticalDragDistance;
+ void FocusMove(object sender,MouseEventArgs e){
+  if(focusPress is not Point start)return;
+  e.Handled=true;
+  if(e.LeftButton!=MouseButtonState.Pressed){EndFocusPress();return;}
+  if(!FocusDrag(start,e.GetPosition(this)))return;
+  EndFocusPress();
+  automatic=false;
+  if(!fullscreen&&WindowState==WindowState.Normal&&Mouse.LeftButton==MouseButtonState.Pressed)DragMove();
+ }
+ void EndFocusPress(){
+  focusPress=null;if(IsMouseCaptured)ReleaseMouseCapture();
+ }
+ void FocusUp(object sender,MouseButtonEventArgs e){
+  if(focusPress==null||e.ChangedButton!=MouseButton.Left)return;
+  e.Handled=true;EndFocusPress();FocusMode(false);
+ }
  void FocusMode(bool on,bool auto=false){
+  PreviewMouseDown-=FocusDown;PreviewMouseMove-=FocusMove;PreviewMouseUp-=FocusUp;
+  if(focusPress!=null)EndFocusPress();
+  if(on){PreviewMouseDown+=FocusDown;PreviewMouseMove+=FocusMove;PreviewMouseUp+=FocusUp;}
   if(sampleTray!=null){sampleTray.Opacity=on?0:1;sampleTray.IsHitTestVisible=!on;}focused=on;automatic=auto;lastInput=DateTime.UtcNow;
   foreach(var node in focusNodes)if(node!=toneBar)node.Visibility=on?Visibility.Hidden:Visibility.Visible;
   if(on){HideStrip();toneBar.IsHitTestVisible=false;toneBar.Opacity=0;}else {toneBar.IsHitTestVisible=true;toneBar.Opacity=1;}
@@ -87,8 +116,8 @@ partial class Studio{
   }
   if(e.IsRepeat||original)return;
   var key=Combo(e);
-  if(key is "Ctrl+Z" or "Ctrl+Y"){if(artMode=="wand")WandHistory(key=="Ctrl+Y");else UndoDrawing(key=="Ctrl+Y");return;}
-  if(key=="Delete"){DeleteLine();return;}
+  if(key is "Ctrl+Z" or "Ctrl+Y"){if(artMode=="wand"||artMode==""&&wandVisible&&(sketch.Seeds.Count>0||sketch.Removed!=null||sketch.Future.Count>0))WandHistory(key=="Ctrl+Y");else UndoDrawing(key=="Ctrl+Y");return;}
+  if(key=="Delete"){if(artMode=="wand"||artMode==""&&wandVisible&&sketch.Seeds.Count>0)DeleteSelection();else DeleteLine();return;}
   var command=key=="Add"?"Добавить время":defaults.FirstOrDefault(x=>Scope(x.label)==0&&BindingFor(x.label)==key).label;
   switch(command){
    case "Пауза":Pause();break;case "Готово":Advance(true);break;case "Пропустить":Advance(false);break;case "Назад":Back();break;case "Добавить время":AddTime();break;
@@ -102,3 +131,5 @@ partial class Studio{
   PaintTools();
  }
 }
+
+

@@ -63,9 +63,10 @@ partial class Studio{
   Rotate();render("art-rotate.png");if(Math.Abs(Length(Selected)/Length(sketch.Lines[0])-ratio)>.001)throw new Exception("Rotate ratio");angle=0;Transform();render("art-reset.png");DeleteLine();UndoDrawing(false);if(sketch.Lines.Count!=2)throw new Exception("Undo ruler");
   SetArt("finder");sketch.Crop=new Rect(.2,.15,.6,.7);PaintPractice();render("art-finder.png");
   SetArt("drop");Sample(new(.5,.5));if(sampleTray.Visibility!=Visibility.Visible||!artInfo.Text.Contains("RGB"))throw new Exception("Sample");
-  FocusMode(true);render("focus.png");FocusMode(false);ShowOriginal(true);ShowOriginal(false);Reset();photo.Source=old;
+  FocusMode(true);render("focus.png");if(FocusDrag(new Point(),new Point())||!FocusDrag(new Point(),new Point(500,500)))throw new Exception("Focus drag threshold");focusPress=new Point();var up=new MouseButtonEventArgs(Mouse.PrimaryDevice,0,MouseButton.Left){RoutedEvent=UIElement.PreviewMouseUpEvent};RaiseEvent(up);if(focused||!up.Handled)throw new Exception("Focus click");ShowOriginal(true);ShowOriginal(false);Reset();photo.Source=old;
   var sample=SnapshotPractice();
   var clone=JsonSerializer.Deserialize<PracticePreset>(JsonSerializer.Serialize(sample,Data.opt),Data.opt);
   if(clone.Folders.Length!=sample.Folders.Length||clone.Number!=sample.Number)throw new Exception("Practice preset");
  }
 }
+

@@ -17,6 +17,12 @@ partial class Studio{
   using(var stream=File.Create("layout.png"))encoder.Save(stream);
   if(viewport.ActualWidth<900||viewport.ActualHeight<290)throw new Exception($"Gallery size {viewport.ActualWidth} x {viewport.ActualHeight}");
   if(tagPanel.Rows.Children.OfType<TagColumns>().Single().Children.Count<5)throw new Exception("Tag sections");
+  CloseInspector();
+  void ToggleTags()=>folderTag.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  ToggleTags();if(folderTargets!=null||inspector.Visibility!=Visibility.Visible)throw new Exception("Photo target");
+  ToggleTags();selection.Clear();Highlights();ToggleTags();
+  if(folderTargets?.Single()!=path)throw new Exception("Folder target");
+  ToggleTags();selection.UnionWith(files.Take(3));Highlights();
   OtherFilters(otherFilter);render("bottom-filter.png");
   IEnumerable<Button> Buttons(DependencyObject node){
    if(node is Button b){yield return b;yield break;}

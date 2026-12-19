@@ -3,7 +3,7 @@ partial class Studio{
  FrameworkElement Inspect(FrameworkElement gallery){
  var grid=new Grid();grid.RowDefinitions.Add(new(){MinHeight=165});shelfRow=new(){Height=new GridLength(0)};grid.RowDefinitions.Add(shelfRow);grid.Children.Add(gallery);
  editor=Col();tagPanel=new(){Wide=true};
- tagLayout=new DockPanel();tagPanel.Query=Box("");tagPanel.Query.Width=double.NaN;tagPanel.Query.ToolTip="Найти тег или группу";tagPanel.Query.TextChanged+=(_,_)=>PaintInspector(true);var controls=SlimScroll(editor);controls.Width=160;controls.Margin=new Thickness(0,0,10,0);
+ tagLayout=new DockPanel();tagPanel.Query=Box("");var controls=SlimScroll(editor);controls.Width=160;controls.Margin=new Thickness(0,0,10,0);
  Put(tagLayout,controls,Dock.Left);tagLayout.Children.Add(SlimScroll(tagPanel.Rows));
  inspector=new Border{Child=tagLayout,Padding=new Thickness(9,8,6,6),Background=Surface("#2D2E31"),Margin=new Thickness(10,5,10,7),CornerRadius=new CornerRadius(8),Visibility=Visibility.Collapsed};
  grip=new GridSplitter{Height=5,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Top,Background=Surface("#494A4C"),Visibility=Visibility.Collapsed,ResizeDirection=GridResizeDirection.Rows,ResizeBehavior=GridResizeBehavior.PreviousAndCurrent,Margin=new Thickness(10,0,10,0)};
@@ -20,18 +20,16 @@ partial class Studio{
  void CloseInspector(){if(collection==0)cfg.HideTags=true;filtering=false;RefreshLabels();brushMode=false;folderTargets=null;stampStatus=stampedPath=null;shelfRow.MinHeight=0;shelfRow.Height=new GridLength(0);grip.Visibility=inspector.Visibility=Visibility.Collapsed;Highlights();}
 
 
- void PaintInspector()=>PaintInspector(false);
- void PaintInspector(bool queryOnly){
+ void PaintInspector(){
  if(filtering||inspector==null||inspector.Visibility!=Visibility.Visible)return;
  var files=folderTargets??selection.ToArray();bool dirs=folderTargets!=null;
- if(!queryOnly){editor.Children.Clear();
+ editor.Children.Clear();
  var head=new DockPanel();Put(head,Small("×",CloseInspector),Dock.Right);head.Children.Add(T(brushMode?"Кисть тегов":(dirs?"Папки · ":files.Length==0?"Разметка":"Фото · ")+(files.Length==0?"":files.Length.ToString()),16,mint));editor.Children.Add(head);
- editor.Children.Add(Row(Small("Выделение",()=>{brushMode=false;Highlights();},!brushMode),Small("Кисть",()=>{brushMode=true;folderTargets=null;Highlights();},brushMode)));
- var find=new DockPanel();var icon=Small("",()=>tagPanel.Query.Focus());icon.Content=Glyph(icon,"search",14);Dense(icon);Put(find,icon,Dock.Left);var reset=Small("×",()=>tagPanel.Query.Clear());Dense(reset);Put(find,reset,Dock.Right);if(tagPanel.Query.Parent is Panel old)old.Children.Remove(tagPanel.Query);find.Children.Add(tagPanel.Query);editor.Children.Add(find);
+ editor.Children.Add(Small(dirs?"Папка":"Выделение",()=>{brushMode=false;Highlights();},!brushMode));
+ editor.Children.Add(Small("Кисть",()=>{brushMode=true;folderTargets=null;Highlights();},brushMode));
  if(brushMode){editor.Children.Add(BrushControls());if(stampStatus!=null)editor.Children.Add(Card(Single(Path.GetFileName(stampedPath),12),T(stampStatus,13,mint)));}
  else if(dirs)editor.Children.Add(Single(Path.GetFileName(files[0]),13,muted));
  else if(files.Length==0)editor.Children.Add(T("Выдели фотографии",13,muted));
- }
  Mask common=files.Length==0?0:AllTags,any=0,local=0,off=0;
  if(!brushMode)foreach(var f in files){Mask mask=dirs?FolderMask(f):Effective(f);any|=mask;common&=mask;Mask rule=cfg.Tags.GetValueOrDefault(f);local|=RuleOn(rule);off|=RuleOff(rule);}
  TagGroups(tagPanel,brushMode?paintMask:any,brushMode?0:local|off,brushMode?paintMask:common,i=>{

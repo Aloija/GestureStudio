@@ -12,6 +12,8 @@ partial class Studio{
  ["expandAll"]="M6,9 L12,3 18,9 M6,15 L12,21 18,15",
  ["collapseAll"]="M6,3 L12,9 18,3 M6,21 L12,15 18,21",
  ["tree"]="M3,4 H21 V20 H3 Z M9,4 V20",
+ ["filter"]="M3,4 H21 L14,12 V19 L10,21 V12 Z",
+ ["sort"]="M3,5 H15 M3,10 H12 M3,15 H9 M18,4 V20 M14,16 L18,20 22,16",
  ["search"]="M3,10 A7,7 0 1 1 17,10 A7,7 0 1 1 3,10 M15,15 L21,21",
  ["focus"]="M2,8 V3 H7 M17,3 H22 V8 M22,16 V21 H17 M7,21 H2 V16 M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12",["sun"]="M7,12 A5,5 0 1 1 17,12 A5,5 0 1 1 7,12 M12,1 V4 M12,20 V23 M1,12 H4 M20,12 H23 M4,4 L6,6 M18,18 L20,20 M4,20 L6,18 M18,6 L20,4",
  ["ruler"]="M2,16 L16,2 22,8 8,22 Z M7,11 L10,14 M11,7 L14,10 M15,3 L18,6",
@@ -143,4 +145,3 @@ partial class Studio{
  for(int i=1;i*sx<a-.001;i++)Line(x+i*sx,y,x+i*sx,y+b);
  for(int i=1;i*sy<b-.001;i++)Line(x,y+i*sy,x+a,y+i*sy);}
 }
-

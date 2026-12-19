@@ -2,7 +2,6 @@ partial class Studio{
  StackPanel TagFilter(bool gallery=false,StackPanel sidebar=null){
   Panel rows=gallery?new TagColumns():Col();var tabs=Row();var root=Row();var body=Col();
   var summaryBar=Row();var favorites=FavoritesRow();
-  var search=Box("");search.Width=double.NaN;search.ToolTip="Найти тег или группу";
   var opened=new Dictionary<(int,int),bool>();
   Mask Positive()=>gallery?wanted:cfg.Filter;
   Mask Negative()=>gallery?omit:cfg.Deny;
@@ -65,7 +64,7 @@ partial class Studio{
   void Paint(){
    if(gallery){if(root.Parent is Panel oldRoot)oldRoot.Children.Remove(root);if(tabs.Parent is Panel oldTabs)oldTabs.Children.Remove(tabs);}
    root.Children.Clear();rows.Children.Clear();tabs.Children.Clear();
-   var pos=Positive();var neg=Negative();string q=search.Text.Trim().Replace('ё','е');
+   var pos=Positive();var neg=Negative();
    summaryBar.Children.Clear();favorites.Children.RemoveRange(1,favorites.Children.Count-1);
    foreach(int i in SetBits((pos|neg)&subjectBits)){
     bool minus=(neg&Bit(i))!=0;Badge(names[i],minus,()=>Root(i,minus));
@@ -73,7 +72,6 @@ partial class Studio{
    if(gallery&&untagged)Badge("Без тегов",false,()=>{untagged=false;Changed();});
    if(gallery&&((missing|required)&1)!=0)Badge((missing&1)!=0?"Без категории":"Есть категория",false,()=>{missing&=~Bit(0);required&=~Bit(0);Changed();});
    favorites.Visibility=Visibility.Collapsed;
-   bool Match(string s)=>q==""||Has(s.Replace('ё','е'),q)||s=="Ракурс"&&Has("положение камеры перспектива",q);
    foreach(int i in groups[0].Where(i=>ShowTag(i,pos|neg))){
     AddTag(root,i,pos,neg,minus=>Root(i,minus));
    }
@@ -113,9 +111,9 @@ partial class Studio{
     var bits=CategoryBits(g);var group=Bit(g);var chosen=c.Include&bits;var excluded=c.Exclude&bits;
     bool has=(c.Required&group)!=0,absent=(c.Missing&group)!=0,on=has||absent||(chosen|excluded)!=0;
     if(cfg.HiddenGroups.Contains(definitions[g].Id)&&!on)continue;
-    var tags=groups[g].Where(i=>TagForSubject(i,active)&&ShowTag(i,chosen|excluded)&&(Match(category[g])||Match(names[i]))).ToArray();
+    var tags=groups[g].Where(i=>TagForSubject(i,active)&&ShowTag(i,chosen|excluded)).ToArray();
     if(tags.Length==0)continue;
-    var key=(active,g);bool open=q!=""||opened.GetValueOrDefault(key,DefaultOpen(g)||on||cfg.PinnedGroups.Contains(definitions[g].Id));
+    var key=(active,g);bool open=opened.GetValueOrDefault(key,DefaultOpen(g)||on||cfg.PinnedGroups.Contains(definitions[g].Id));
     var clean=c with{Include=c.Include&~bits,Exclude=c.Exclude&~bits,Missing=c.Missing&~group,Required=c.Required&~group,AnyGroups=c.AnyGroups&~group};
     if(definitions[g].Id=="clothes")clean=CleanCostume(clean);
     var section=Col();
@@ -145,9 +143,7 @@ partial class Studio{
   }
   var clear=Small("Сбросить",()=>{if(gallery)ClearGalleryTags();else{cfg.Filter=cfg.Deny=0;cfg.SubjectFilters.Clear();}opened.Clear();Changed();});
   var tools=sidebar??body;tools.Children.Add(clear);if(gallery)tools.Children.Add(found);var tip=T("ЛКМ — выбрать · ПКМ — исключить · Повтор — снять",12,muted);tools.Children.Add(tip);
-  var bar=new DockPanel();Put(bar,Small("×",()=>search.Clear()),Dock.Right);if(!gallery)Put(bar,Single("Поиск",12,muted),Dock.Left);else Put(bar,Single("⌕",14,muted),Dock.Left);bar.Children.Add(search);
-  if(gallery)tools.Children.Insert(1,bar);else body.Children.Add(bar);body.Children.Add(summaryBar);body.Children.Add(favorites);
-  search.TextChanged+=(_,_)=>Paint();
+  body.Children.Add(summaryBar);body.Children.Add(favorites);
   if(!gallery){body.Children.Add(CompactLine(0,true,null,root));body.Children.Add(tabs);}body.Children.Add(rows);Paint();return body;
  }
  FilterClause CleanCostume(FilterClause c){

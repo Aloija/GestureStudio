@@ -40,7 +40,7 @@ partial class Studio{
    foreach(int g in SetBits(c.Required|c.Missing))Chip(((c.Required&Bit(g))!=0?"Есть · ":"Нет · ")+category[g],()=>galleryTabs[subject]=c with{Required=c.Required&~Bit(g),Missing=c.Missing&~Bit(g)});
   }
   foreach(int g in SetBits(missing|required))Chip(((required&Bit(g))!=0?"Есть · ":"Нет · ")+category[g],()=>{missing&=~Bit(g);required&=~Bit(g);});
-  int count=activeTags.Children.Count;otherFilter.Content=count==0?"Фильтры ⌄":$"Фильтры · {count} ⌄";Mark(otherFilter,count>0);if(count==0)otherFilter.Background=Surface("#35373B");
+  int count=activeTags.Children.Count;otherFilter.ToolTip=count==0?"Фильтры":$"Фильтры · {count}";Mark(otherFilter,count>0);if(count==0)otherFilter.Background=Surface("#35373B");
   resetGallery.Visibility=count>0?Visibility.Visible:Visibility.Collapsed;
   activeTags.Visibility=!filtering&&count is >0 and <=5?Visibility.Visible:Visibility.Collapsed;
  }
@@ -55,7 +55,7 @@ partial class Studio{
  HashSet<string> selection=new(CI);List<string> results=new();
  Dictionary<string,BitmapSource> small=new(CI);Queue<string> order=new();
  Dictionary<string,(Border tile,Border tick)> visible=new(CI);
- System.Windows.Controls.Primitives.UniformGrid tiles;Grid viewport;TextBlock photoTitle,photoTags,selectedText,pageText;TextBox fileSearch;Button editBatch,clearBatch,folderTag;
+ System.Windows.Controls.Primitives.UniformGrid tiles;Grid viewport;TextBlock photoTitle,photoTags,selectedText,pageText;TextBox fileSearch;Button clearBatch,folderTag;
  DispatcherTimer resizeDelay;
  static Button Small(string s,Action click,bool primary=false){var b=B(s,click,primary);b.Padding=new Thickness(9,7,9,7);b.FontSize=13;b.Margin=new Thickness(3);return b;}
  FrameworkElement Gallery(){
@@ -65,41 +65,40 @@ partial class Studio{
  var b=Small("",action,primary);b.Content=Glyph(b,"tag",18);b.ToolTip=tip;b.Padding=new Thickness(8,7,8,7);return b;}
  var heading=new DockPanel();
  if(collection==0)Put(heading,I("tree","Скрыть или показать дерево папок",()=>{cfg.HideTree=!cfg.HideTree;switchTree();}),Dock.Left);
- folderTag=LabelIcon("Разметка папки",()=>{
-  if(active==null)return;
-  var dirs=MenuTargets(active).Select(n=>n.Path).ToArray();
-  if(inspector.Visibility==Visibility.Visible&&!filtering&&folderTargets!=null&&folderTargets.SequenceEqual(dirs,CI))CloseInspector();
-  else InspectTags(dirs);
+ folderTag=I("tag","Разметка",()=>{
+  if(inspector.Visibility==Visibility.Visible&&!filtering&&(brushMode||(folderTargets!=null)==(selection.Count==0&&collection==0&&active!=null)))CloseInspector();
+  else Batch();
  });
- Put(heading,folderTag,Dock.Right);Put(heading,I("folder","Открыть расположение папки",()=>{if(active!=null)Reveal(active.Path);}),Dock.Right);heading.Children.Add(photoTitle);
+ heading.Children.Add(photoTitle);
  if(collection==0)Put(panelRight,Col(heading,photoTags),Dock.Top);
  fileSearch=Box("",130);fileSearch.ToolTip="Часть имени файла или тега";var box=fileSearch;var delay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(220)};
  delay.Tick+=(_,_)=>{delay.Stop();if(managing&&box==fileSearch)Refilter();};
  box.TextChanged+=(_,_)=>{delay.Stop();if(box.Text.Length==0)Refilter();else delay.Start();};
  var size=new Slider{Minimum=92,Maximum=236,Value=cfg.ThumbSize,Width=90,VerticalAlignment=VerticalAlignment.Center,ToolTip="Размер миниатюр"};
- var icon=Small("",()=>fileSearch.Focus());icon.Content=Glyph(icon,"search",15);icon.ToolTip="Поиск по фото";icon.Background=Brushes.Transparent;icon.Padding=new Thickness(2);
- fileSearch.Width=93;var filters=Row(icon,fileSearch);
- if(collection==0)filters.Children.Add(C("Подпапки",includeChildren,v=>{includeChildren=v;Refilter();}));
- else{
-   folderTag=I("tag","Разметка",()=>{if(inspector.Visibility==Visibility.Visible&&!filtering)CloseInspector();else InspectTags();});
-   filters.Children.Add(folderTag);
-  }
- var strip=filters;otherFilter=Small("",()=>OtherFilters(otherFilter));strip.Children.Add(otherFilter);
+ fileSearch.Visibility=Visibility.Collapsed;
+ var icon=I("search","Поиск по фото",()=>{
+  if(fileSearch.Visibility==Visibility.Visible){fileSearch.Clear();fileSearch.Visibility=Visibility.Collapsed;}
+  else{fileSearch.Visibility=Visibility.Visible;fileSearch.Focus();}
+ });
+ otherFilter=I("filter","Фильтры",()=>OtherFilters(otherFilter));
+ var strip=Row(folderTag,otherFilter);
  activeTags=Row();resetGallery=Small("×",()=>{ClearGalleryTags();RefreshLabels();Refilter();});strip.Children.Add(resetGallery);RefreshLabels();
- var sort=sorting==0?"Порядок ⌄":sorting==1?"По тегам ⌄":"Без тегов сначала ⌄";
- Button orderBtn=null;orderBtn=Small(sort,()=>Context("Сортировка",(MenuState("Исходный порядок",sorting==0),()=>Sort(0)),(MenuState("По тегам",sorting==1),()=>Sort(1)),(MenuState("Сначала без тегов",sorting==2),()=>Sort(2))));
- void Sort(int n){sorting=n;orderBtn.Content=new[]{"Порядок ⌄","По тегам ⌄","Без тегов сначала ⌄"}[n];Refilter();}
- strip.Children.Add(orderBtn);Put(panelRight,Col(activeTags,strip),Dock.Bottom);
- pageText=T("",13,muted);selectedText=T("",13,mint);editBatch=LabelIcon("Теги выбранных фото · "+Pretty(BindingFor("Папки · теги")),Batch,true);clearBatch=Small("Снять",()=>{selection.Clear();anchor=-1;Highlights();});
+ string SortTip()=>"Сортировка · "+new[]{"Исходный порядок","По тегам","Сначала без тегов"}[sorting];
+ Button orderBtn=null;orderBtn=I("sort",SortTip(),()=>Context("Сортировка",(MenuState("Исходный порядок",sorting==0),()=>Sort(0)),(MenuState("По тегам",sorting==1),()=>Sort(1)),(MenuState("Сначала без тегов",sorting==2),()=>Sort(2))));
+ void Sort(int n){sorting=n;orderBtn.ToolTip=SortTip();Refilter();}
+ strip.Children.Add(orderBtn);strip.Children.Add(icon);strip.Children.Add(fileSearch);
+ if(collection==0)strip.Children.Add(C("Подпапки",includeChildren,v=>{includeChildren=v;Refilter();}));
+ pageText=T("",13,muted);selectedText=T("",13,mint);clearBatch=Small("Снять",()=>{selection.Clear();anchor=-1;Highlights();});
  location=LabelIcon("Открыть расположение",()=>{if(selection.Count==1)Reveal(selection.First());else if(active!=null)Reveal(active.Path);});location.Content=Glyph(location,"folder",17);
  restorePhoto=Small("Вернуть в практику",()=>{cfg.Block.RemoveAll(selection.Contains);Save();selection.Clear();anchor=-1;excludedTab.Content=$"Исключённые   {cfg.Block.Count}";ReloadGallery();},true);
  restorePhoto.Visibility=collection==2?Visibility.Visible:Visibility.Collapsed;
- var pick=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};batchButtons=pick;foreach(var el in new UIElement[]{selectedText,clearBatch,editBatch,location,restorePhoto})pick.Children.Add(el);pick.Children.Add(I("play","Рисовать выбранные",()=>StartFiles(selection)));if(collection==1)pick.Children.Add(Small("Убрать из избранного",()=>{cfg.Star.RemoveAll(selection.Contains);selection.Clear();Save();ReloadGallery();}));
+ var pick=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};batchButtons=pick;foreach(var el in new UIElement[]{selectedText,clearBatch,restorePhoto})pick.Children.Add(el);pick.Children.Add(I("play","Рисовать выбранные",()=>StartFiles(selection)));if(collection==1)pick.Children.Add(Small("Убрать из избранного",()=>{cfg.Star.RemoveAll(selection.Contains);selection.Clear();Save();ReloadGallery();}));
  var pages=Row(Small("Все",AllPhotos),pageText,T("Размер",13,muted),size);
 var help=Small("?",()=>Info("Клик — выбор · Протянуть — выделить несколько · Shift — диапазон · Двойной клик — просмотр · ПКМ — меню"));help.ToolTip="Клик — выбор · Протянуть — выделить несколько · Shift — диапазон · Двойной клик — просмотр · ПКМ — меню";
  pages.Children.Add(I("grid","Подписи миниатюр",()=>MenuAt(pages,new[]{"Только фото","Имена","Имена и теги"}.Select((name,j)=>(MenuState(name,cfg.PreviewLabels==j),(Action)(()=>{cfg.PreviewLabels=j;DrawGallery();}))).ToArray())));
  pages.Children.Add(help);
- var lower=Row(pages,pick);Put(panelRight,lower,Dock.Bottom);
+ strip.Children.Add(location);
+ var lower=Row(strip,pages,pick);Put(panelRight,Col(activeTags,lower),Dock.Bottom);
  viewport=new Grid{Background=Surface("#1C1D1F"),ClipToBounds=true};tiles=new(){Margin=new Thickness(4,0,4,0)};surface=new Canvas{VerticalAlignment=VerticalAlignment.Top};surface.Children.Add(tiles);galleryScroll=SlimScroll(surface);viewport.Children.Add(galleryScroll);galleryScroll.ScrollChanged+=(_,e)=>{if(managing&&pitch>0&&((int)(galleryScroll.VerticalOffset/pitch)!=lastRow||e.ViewportWidthChange!=0))DrawGallery(false);};panelRight.Children.Add(viewport);
  resizeDelay?.Stop();resizeDelay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(110)};resizeDelay.Tick+=(_,_)=>{resizeDelay.Stop();if(managing)DrawGallery();};
  void Resize(){resizeDelay.Stop();resizeDelay.Start();}
@@ -149,10 +148,10 @@ var help=Small("?",()=>Info("Клик — выбор · Протянуть — �
  void SelectOne(int index,bool range){folderTargets=null;
  if(range&&anchor>=0&&anchor<results.Count){for(int i=Math.Min(anchor,index);i<=Math.Max(anchor,index);i++)selection.Add(results[i]);}
  else if(!selection.Add(results[index]))selection.Remove(results[index]);anchor=index;Highlights();}
- void Highlights(bool refreshPanel=true){if(collection!=0)folderTag.Visibility=selection.Count==0?Visibility.Visible:Visibility.Collapsed;if(batchButtons!=null)batchButtons.Visibility=selection.Count>0?Visibility.Visible:Visibility.Collapsed;if(refreshPanel)PaintInspector();
+ void Highlights(bool refreshPanel=true){folderTag.ToolTip=selection.Count>0?$"Разметка фото · {selection.Count}":collection==0?"Разметка папки":"Разметка";if(batchButtons!=null)batchButtons.Visibility=selection.Count>0?Visibility.Visible:Visibility.Collapsed;if(refreshPanel)PaintInspector();
  foreach(var item in visible){bool stamped=brushMode&&CI.Equals(item.Key,stampedPath);bool painted=brushMode&&paintMask!=0&&(Effective(item.Key)&paintMask)==paintMask;bool on=selection.Contains(item.Key);item.Value.tile.BorderBrush=stamped?accent:on?accent:Brushes.Transparent;
  item.Value.tick.Background=accent;((TextBlock)item.Value.tick.Child).Text=stamped?(stampAdded?"✓ +":"−"):"✓";item.Value.tick.Visibility=on||stamped||painted?Visibility.Visible:Visibility.Hidden;}
- location.IsEnabled=selection.Count==1||selection.Count==0&&active!=null;restorePhoto.IsEnabled=selection.Count>0;selectedText.Text=$"Выбрано: {selection.Count}";editBatch.IsEnabled=true;editBatch.Opacity=1;clearBatch.IsEnabled=selection.Count>0;clearBatch.Opacity=selection.Count>0?1:.45;}
+ location.IsEnabled=selection.Count==1||selection.Count==0&&active!=null;restorePhoto.IsEnabled=selection.Count>0;selectedText.Text=$"Выбрано: {selection.Count}";clearBatch.IsEnabled=selection.Count>0;clearBatch.Opacity=selection.Count>0?1:.45;}
  void DrawGallery(bool refreshPanel=true){
  int id=++galleryEpoch;visible.Clear();tiles.Children.Clear();
  while(viewport.Children.Count>1)viewport.Children.RemoveAt(1);
@@ -210,6 +209,6 @@ tile.MouseLeftButtonDown+=(_,e)=>{if(brushMode){e.Handled=true;BeginStroke(f);re
  foreach(int i in SetBits(add&activeBits)){Mask bit=Bit(i);rule=(rule&~conflicts[i]&~RemoveBits(bit))|bit;}
  if(rule==0)cfg.Tags.Remove(f);else cfg.Tags[f]=rule;}
  resolved.Clear();Save();if(targets==null){selection.Clear();anchor=-1;}if(collection==0&&folderTargets!=null)Rows();ReloadGallery();}
- void Batch()=>InspectTags();
+ void Batch()=>InspectTags(selection.Count==0&&collection==0&&active!=null?MenuTargets(active).Select(n=>n.Path).ToArray():null);
 
 }

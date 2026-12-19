@@ -87,7 +87,7 @@ partial class Studio{
   }
   if(e.IsRepeat||original)return;
   var key=Combo(e);
-  if(key is "Ctrl+Z" or "Ctrl+Y"){UndoDrawing(key=="Ctrl+Y");return;}
+  if(key is "Ctrl+Z" or "Ctrl+Y"){if(artMode=="wand")WandHistory(key=="Ctrl+Y");else UndoDrawing(key=="Ctrl+Y");return;}
   if(key=="Delete"){DeleteLine();return;}
   var command=key=="Add"?"Добавить время":defaults.FirstOrDefault(x=>Scope(x.label)==0&&BindingFor(x.label)==key).label;
   switch(command){

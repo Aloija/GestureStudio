@@ -40,7 +40,7 @@ partial class Studio{
    foreach(int g in SetBits(c.Required|c.Missing))Chip(((c.Required&Bit(g))!=0?"Есть · ":"Нет · ")+category[g],()=>galleryTabs[subject]=c with{Required=c.Required&~Bit(g),Missing=c.Missing&~Bit(g)});
   }
   foreach(int g in SetBits(missing|required))Chip(((required&Bit(g))!=0?"Есть · ":"Нет · ")+category[g],()=>{missing&=~Bit(g);required&=~Bit(g);});
-  int count=activeTags.Children.Count;otherFilter.ToolTip=count==0?"Фильтры":$"Фильтры · {count}";Mark(otherFilter,count>0);if(count==0)otherFilter.Background=Surface("#35373B");
+  int count=activeTags.Children.Count;otherFilter.ToolTip=count==0?"Фильтры":$"Фильтры · {count}";otherFilter.Background=Brushes.Transparent;otherFilter.Foreground=count>0?accentText:Brushes.White;
   resetGallery.Visibility=count>0?Visibility.Visible:Visibility.Collapsed;
   activeTags.Visibility=!filtering&&count is >0 and <=5?Visibility.Visible:Visibility.Collapsed;
  }

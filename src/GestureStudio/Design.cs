@@ -132,9 +132,10 @@ partial class Studio{
  Tool("flip","Зеркало · H",()=>{fx=!fx;Transform();},()=>fx);Tool("vertical","По вертикали",()=>{fy=!fy;Transform();},()=>fy);Tool("rotate","Повернуть · R",Rotate,()=>angle!=0);
  Tool("plus","Приблизить",()=>{zoom=Math.Min(10,zoom*1.2);Transform();});Tool("minus","Отдалить",()=>{zoom=Math.Max(.15,zoom/1.2);Transform();});
  tools.Children.Add(Rule());
-  Tool("sun","Яркость и контраст",Effects);Tool("gray","Чёрно-белый · B",Gray,()=>gray);EffectRow(tools,false);
- Tool("wand","Силуэт · ЛКМ добавить · Alt+ЛКМ исключить · ПКМ варианты",()=>SetArt("wand"),()=>artMode=="wand"||wandVisible&&sketch.Seeds.Count>0);
+  Tool("sun","Яркость и контраст",Effects);Tool("gray","Чёрно-белый · B",Gray,()=>gray);
  var blur=I("blur","Размытие",()=>SetBlur(photo.Effect==null?lastBlur:0));RailStyle(blur);var more=ToolButton("⌄","Сила размытия",()=>BlurPopup(blur));more.Width=14;more.Margin=new Thickness(0);more.Padding=new Thickness(0);more.Background=Brushes.Transparent;tools.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Left,Children={blur,more}});marks.Add((blur,()=>photo.Effect!=null));
+ EffectRow(tools,false);
+ Tool("wand","Силуэт · ЛКМ добавить · Alt+ЛКМ исключить · ПКМ варианты",()=>SetArt("wand"),()=>artMode=="wand"||wandVisible&&sketch.Seeds.Count>0);
  tools.Children.Add(Rule());Tool("reset","Сброс",Reset);PaintTools();}
  Canvas mesh;
  void DrawGrid(){
@@ -152,4 +153,5 @@ partial class Studio{
  for(int i=1;i*sx<a-.001;i++)Line(x+i*sx,y,x+i*sx,y+b);
  for(int i=1;i*sy<b-.001;i++)Line(x,y+i*sy,x+a,y+i*sy);}
 }
+
 

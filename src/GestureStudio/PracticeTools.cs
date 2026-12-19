@@ -3,7 +3,7 @@ partial class Studio{
  record Guide(Point A,Point B,bool Infinite=false,int Parts=1,bool Locked=false,string Color="#FFDB91",bool Unit=false,double Step=0,Point? Pivot=null);
  class Sketch{
   public List<Guide> Lines=new();
-  public Rect? Crop; public bool CropGrid; public int Variant; public List<(Point pt,bool add)> Seeds=new();
+  public Rect? Crop; public bool CropGrid; public List<WandStep> Seeds=new(); public Stack<WandStep> Future=new();
   public Stack<(List<Guide>,Rect?)> Undo=new(),Redo=new();
   public void Remember(){Undo.Push((new(Lines),Crop));Redo.Clear();}
   public void Back(bool redo){
@@ -165,7 +165,7 @@ partial class Studio{
  void BeginMeasure(object sender,MouseButtonEventArgs e){
   if(artMode==""||loading||raw==null||photo.Source==null||original)return;
   var p=e.GetPosition(frame);var bounds=Bounds();if(!bounds.Contains(p))return;e.Handled=true;
-  if(artMode=="wand"){sketch.Variant=0;sketch.Seeds.Add((Norm(p),!Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)));wandVisible=true;RefreshWand();return;} if(artMode=="drop"){Sample(Norm(p));return;}
+  if(artMode=="wand"){bool add=!Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);if(!add&&sketch.Seeds.Count==0)return;sketch.Future.Clear();sketch.Seeds.Add(new(Norm(p),add,0));wandVisible=true;RefreshWand();return;} if(artMode=="drop"){Sample(Norm(p));return;}
   down=p;sketch.Remember();dragging=frame.CaptureMouse();handle=0;
   if(artMode=="finder"){
    if(e.ClickCount==2){sketch.Crop=null;offset=default;zoom=1;Transform();FinishDrag();return;}

@@ -132,6 +132,21 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
   Segment(study,clicks,m).CopyPixels(scene,1600,0);
   if(saved!=embedding||scene.Distinct().Count()<2||m>=2&&scene[420*400+200]==scene[420*400+160])throw new Exception("SAM correction "+m);
  }
+ var first=new WandStep(new Point(.5,.3),true,0);
+ var second=new WandStep(new Point(.4,.7),true,0);
+ int[] ReadSelection(params WandStep[] steps){
+  int[] a=new int[scene.Length];ComposeSelection(study,steps,1).CopyPixels(a,1600,0);return a;
+ }
+ var one=ReadSelection(first);var two=ReadSelection(first,second);
+ if(one.Where((p,i)=>p!=0&&two[i]==0).Any()||two[420*400+160]==0)throw new Exception("add lost pixels");
+ if(!one.SequenceEqual(ReadSelection(first)))throw new Exception("undo mask");
+ if(!two.SequenceEqual(ReadSelection(first,second)))throw new Exception("redo mask");
+ var cut=ReadSelection(first,second,second with {add=false,variant=3});
+ if(cut.Where((p,i)=>p!=0&&two[i]==0).Any()||cut[420*400+160]!=0)throw new Exception("subtract");
+ s.sketch.Seeds.Add(first);s.WandHistory(false);
+ if(s.sketch.Seeds.Count!=0||s.sketch.Future.Count!=1)throw new Exception("undo click");
+ s.WandHistory(true);if(s.sketch.Seeds.Single()!=first)throw new Exception("redo click");
+ s.ClearWand(true);
  if(File.Exists("sam-sample.jpg")){
   var refPhoto=Data.Decode("sam-sample.jpg",900);
   var output=Segment(refPhoto,new[]{(new Point(.45,.44),true)},2);
@@ -160,6 +175,7 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  s.Home();Render("filter.png");s.Start(false);Wait();if(s.current!=path+"a.jpg")throw new Exception("filtered session");s.Advance(true);s.Home();s.mode.SelectedIndex=0;s.rests.Text="0,60";s.Receive(new[]{path,path+"a.jpg",path});Wait();if(s.pool.Count!=1||s.run.Total!=2)throw new Exception("direct");s.ToggleStrip();Render("strip.png");var next=s.pool.Single();s.QueueNext(next);s.Advance(true);Wait();if(s.current!=next)throw new Exception("queue");s.Advance(true);File.WriteAllText("result.txt","PASS "+root);
  }catch(Exception e){File.WriteAllText("result.txt",e.ToString());Environment.ExitCode=1;}}
 }
+
 
 
 

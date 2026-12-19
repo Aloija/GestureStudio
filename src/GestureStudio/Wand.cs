@@ -11,25 +11,39 @@ partial class Studio {
  }
  void ClearWand(bool erase){
   wandVersion++;if(wandLayer!=null)wandLayer.Source=null;
-  if(erase){wandVisible=false;sketch.Variant=0;sketch.Seeds.Clear();}
+  if(erase){wandVisible=false;sketch.Future.Clear();sketch.Seeds.Clear();}
+ }
+ record struct WandStep(Point pt,bool add,int variant);
+ void WandHistory(bool redo){
+  var steps=sketch.Seeds;
+  if(redo){if(!sketch.Future.TryPop(out var step))return;steps.Add(step);}
+  else{if(steps.Count==0)return;sketch.Future.Push(steps[^1]);steps.RemoveAt(steps.Count-1);}
+  wandVisible=true;RefreshWand();
  }
  void WandMenu(){
+  int variant=sketch.Seeds.Count==0?-1:sketch.Seeds[^1].variant;
+  void Choose(int v){
+   if(sketch.Seeds.Count==0)return;
+   sketch.Seeds[^1]=sketch.Seeds[^1] with {variant=v};wandVisible=true;RefreshWand();
+  }
   void Mode(int m){wandMode=m;wandVisible=true;RefreshWand();}
   MenuAt(frame,(MenuState("Контур",wandMode==0),()=>Mode(0)),
    (MenuState("Сплошной силуэт на фото",wandMode==1),()=>Mode(1)),
    (MenuState("Чёрное на белом",wandMode==2),()=>Mode(2)),
    (MenuState("Белое на чёрном",wandMode==3),()=>Mode(3)),
-   ("Другой вариант выделения  ·  "+(sketch.Variant+1)+"/3",()=>{if(sketch.Seeds.Count==0)return;sketch.Variant=(sketch.Variant+1)%3;wandVisible=true;RefreshWand();}),
-   ("Отменить последний клик",()=>{sketch.Variant=0;var s=sketch.Seeds;if(s.Count>0)s.RemoveAt(s.Count-1);RefreshWand();}),
+   (MenuState("Последняя область · автоматически",variant==0),()=>Choose(0)),
+   (MenuState("Последняя область · маленькая",variant==1),()=>Choose(1)),
+   (MenuState("Последняя область · средняя",variant==2),()=>Choose(2)),
+   (MenuState("Последняя область · большая",variant==3),()=>Choose(3)),
    (wandVisible?"Скрыть":"Показать",()=>{wandVisible=!wandVisible;RefreshWand();}),
-   ("Очистить выделение",()=>{sketch.Variant=0;sketch.Seeds.Clear();RefreshWand();}));
+   ("Очистить выделение",()=>{sketch.Future.Clear();sketch.Seeds.Clear();RefreshWand();}));
  }
  async void RefreshWand(){
   int id=++wandVersion;var src=raw;
-  var seeds=sketch.Seeds.ToArray();int mode=wandMode,variant=sketch.Variant;PaintTools();
+  var seeds=sketch.Seeds.ToArray();int mode=wandMode;PaintTools();
   if(!wandVisible||src==null||!seeds.Any(s=>s.add)){wandLayer.Source=null;if(artInfo?.Text=="MobileSAM…")artInfo.Text="";return;}
   try{
-   artInfo.Text="MobileSAM…";var result=await Task.Run(()=>{lock(samGate)return id==wandVersion?Segment(src,seeds,mode,variant):null;});
+   artInfo.Text="MobileSAM…";var result=await Task.Run(()=>{lock(samGate)return id==wandVersion?ComposeSelection(src,seeds,mode):null;});
    if(id==wandVersion&&src==raw){wandLayer.Source=result;if(artInfo.Text=="MobileSAM…")artInfo.Text="";}
   }catch(Exception e){if(id==wandVersion){artInfo.Text="Ошибка MobileSAM";ReportError(e);}}
  }

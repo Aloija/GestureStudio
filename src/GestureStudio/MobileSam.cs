@@ -13,6 +13,31 @@ partial class Studio {
   using var options=new SessionOptions{IntraOpNumThreads=Math.Clamp(Environment.ProcessorCount/2,1,6)};
   return new InferenceSession(bytes,options);
  }
+ // Keep only recent cumulative masks for one image, packed to one bit per pixel.
+ static readonly List<(int count,WandStep last,System.Collections.BitArray bits)> snapshots=new();
+ static WandStep[] previousSteps=Array.Empty<WandStep>();
+ static WeakReference<BitmapSource> composedImage=new(null);
+ static BitmapSource ComposeSelection(BitmapSource src,WandStep[] steps,int mode){
+  if(!composedImage.TryGetTarget(out var image)||image!=src){
+   snapshots.Clear();previousSteps=Array.Empty<WandStep>();composedImage.SetTarget(src);
+  }
+  int common=0;
+  while(common<Math.Min(previousSteps.Length,steps.Length)&&previousSteps[common]==steps[common])common++;
+  snapshots.RemoveAll(s=>s.count>common);
+  previousSteps=steps;
+  double ratio=Math.Min(1,1024d/Math.Max(src.PixelWidth,src.PixelHeight));
+  int w=Math.Max(1,(int)Math.Round(src.PixelWidth*ratio)),h=Math.Max(1,(int)Math.Round(src.PixelHeight*ratio));
+  var merged=new bool[w*h];int begin=0;
+  if(snapshots.Count>0){var prior=snapshots[^1];prior.bits.CopyTo(merged,0);begin=prior.count;}
+  for(int j=begin;j<steps.Length;j++){
+   var step=steps[j];
+   Segment(src,new[]{(step.pt,true)},-1,!step.add&&step.variant==0?1:step.variant);
+   for(int i=0;i<merged.Length;i++)if(lastMask[i])merged[i]=step.add;
+   snapshots.Add((j+1,step,new System.Collections.BitArray(merged)));
+   if(snapshots.Count>24)snapshots.RemoveAt(0);
+  }
+  return RenderMask(w,h,merged,mode);
+ }
  static BitmapSource Segment(BitmapSource src,(Point pt,bool add)[] seeds,int mode,int variant=0){
   double scale=1024d/Math.Max(src.PixelWidth,src.PixelHeight);
   int sw=Math.Max(1,(int)Math.Round(src.PixelWidth*scale)),sh=Math.Max(1,(int)Math.Round(src.PixelHeight*scale));
@@ -35,7 +60,7 @@ partial class Studio {
    lastImage.SetTarget(src);lastClicks=null;
   }
   bool same=lastClicks!=null&&lastClicks.SequenceEqual(seeds);
-  if(same&&variant==lastVariant)return RenderMask(w,h,lastMask,mode);
+  if(same&&variant==lastVariant)return mode<0?null:RenderMask(w,h,lastMask,mode);
   decoder??=LoadSam("decoder");
   var points=new DenseTensor<float>(new[]{1,seeds.Length+1,3});
   for(int i=0;i<seeds.Length;i++){
@@ -59,7 +84,12 @@ partial class Studio {
    return score;
   }
   var ranked=Enumerable.Range(seeds.Length==1?1:0,seeds.Length==1?3:4).OrderByDescending(Score).ToArray();
-  int start=65536*ranked[variant];
+  int Area(int k){
+   int area=0;
+   for(int y=0;y<sh/4;y++)for(int x=0;x<sw/4;x++)if(logits[k*65536+y*256+x]>0)area++;
+   return area;
+  }
+  int start=65536*(variant==0?ranked[0]:ranked.OrderBy(Area).ElementAt(variant-1));
   var inside=new bool[w*h];
   for(int y=0;y<h;y++){
    double v=Math.Clamp((y+.5)*sh/(4*h)-.5,0,255);int row=(int)v;v-=row;
@@ -70,7 +100,7 @@ partial class Studio {
    }
   }
   lastVariant=variant;lastMask=inside;lastClicks=seeds;
-  return RenderMask(w,h,inside,mode);
+  return mode<0?null:RenderMask(w,h,inside,mode);
  }
 }
 

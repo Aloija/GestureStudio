@@ -40,9 +40,6 @@ partial class Studio {
    if(sketch.Seeds.Count==0||sketch.Seeds[^1].path!=null)return;
    sketch.Seeds[^1]=sketch.Seeds[^1] with {variant=wandSize};wandVisible=true;RefreshWand();
   };
-  var shape=new ComboBox{ItemsSource=new[]{"Лассо","Прямоугольник"},SelectedIndex=wandRectangle?1:0,Margin=new Thickness(3)};
-  shape.SelectionChanged+=(_,_)=>wandRectangle=shape.SelectedIndex==1;
-  header.Children.Add(T("При протягивании",13));header.Children.Add(shape);
   void Mode(int m){wandMode=m;wandVisible=true;RefreshWand();}
   MenuWithHeader(frame,header,(MenuState("Контур",wandMode==0),()=>Mode(0)),
    (MenuState("Сплошной силуэт на фото",wandMode==1),()=>Mode(1)),

@@ -138,9 +138,15 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
   int[] a=new int[scene.Length];ComposeSelection(study,steps,1).CopyPixels(a,1600,0);return a;
  }
  var boxStep=new WandStep(default,true,0,new Point[]{new(.1,.1),new(.3,.1),new(.3,.3),new(.1,.3)});
- var triangle=new WandStep(default,false,0,new Point[]{new(.1,.1),new(.3,.1),new(.1,.3)});
- var boxPixels=ReadSelection(boxStep);var clipped=ReadSelection(boxStep,triangle);
- if(boxPixels.Count(p=>p!=0)!=80*120||clipped[75*400+50]!=0||clipped[150*400+100]==0||clipped[250*400+300]!=0)throw new Exception("lasso bounds");
+ var cutBox=new WandStep(default,false,0,new Point[]{new(.2,.2),new(.1,.2),new(.1,.1),new(.2,.1)});
+ var boxPixels=ReadSelection(boxStep);var clipped=ReadSelection(boxStep,cutBox);
+ if(boxPixels.Count(p=>p!=0)!=80*120||clipped[75*400+50]!=0||clipped[150*400+100]==0||clipped[250*400+300]!=0)throw new Exception("rectangle bounds");
+ var islands=new bool[80];
+ foreach(int pixel in new[]{0,11,22,23,9,10+9,29,79})islands[pixel]=true;
+ var connected=ConnectedMask(islands,10,8,new Point(.25,.3125));
+ if(connected.Count(v=>v)!=4||!connected[0]||!connected[23]||connected[9]||connected[79])throw new Exception("isolated pixels");
+ if(ConnectedMask(islands,10,8,new Point(.55,.55)).Any(v=>v))throw new Exception("off-mask click");
+ if(ConnectedMask(islands,10,8,new Point(1,1)).Count(v=>v)!=1)throw new Exception("edge click");
  var one=ReadSelection(first);var two=ReadSelection(first,second);
  if(one.Where((p,i)=>p!=0&&two[i]==0).Any()||two[420*400+160]==0)throw new Exception("add lost pixels");
  if(!one.SequenceEqual(ReadSelection(first)))throw new Exception("undo mask");

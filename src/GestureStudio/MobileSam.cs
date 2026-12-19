@@ -40,6 +40,28 @@ partial class Studio {
   }
   return RenderMask(w,h,merged,mode);
  }
+ // Filter each prediction before merging, so earlier independent clicks survive.
+ static bool[] ConnectedMask(bool[] mask,int width,int height,Point click){
+  int x=Math.Clamp((int)(click.X*width),0,width-1);
+  int y=Math.Clamp((int)(click.Y*height),0,height-1);
+  int seed=y*width+x;
+  var kept=new bool[mask.Length];
+  if(!mask[seed])return kept;
+  var pending=new Queue<int>();
+  kept[seed]=true;pending.Enqueue(seed);
+  // Eight neighbours preserve thin diagonal strands without crossing gaps.
+  while(pending.TryDequeue(out int index)){
+   int col=index%width,row=index/width;
+   int left=Math.Max(0,col-1),right=Math.Min(width-1,col+1);
+   for(int r=Math.Max(0,row-1);r<=Math.Min(height-1,row+1);r++)
+    for(int c=left;c<=right;c++){
+     int i=r*width+c;
+     if(!mask[i]||kept[i])continue;
+     kept[i]=true;pending.Enqueue(i);
+    }
+  }
+  return kept;
+ }
  static BitmapSource Segment(BitmapSource src,(Point pt,bool add)[] seeds,int mode,int variant=0){
   double scale=1024d/Math.Max(src.PixelWidth,src.PixelHeight);
   int sw=Math.Max(1,(int)Math.Round(src.PixelWidth*scale)),sh=Math.Max(1,(int)Math.Round(src.PixelHeight*scale));
@@ -101,6 +123,7 @@ partial class Studio {
     inside[y*w+x]=((1-u)*logits[a]+u*logits[a+d])*(1-v)+((1-u)*logits[b]+u*logits[b+d])*v>0;
    }
   }
+  if(seeds.Length==1)inside=ConnectedMask(inside,w,h,seeds[0].pt);
   lastVariant=variant;lastMask=inside;lastClicks=seeds;
   return mode<0?null:RenderMask(w,h,inside,mode);
  }

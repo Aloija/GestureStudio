@@ -31,25 +31,25 @@ partial class Studio{
   if(otherFilter==null)return;
   activeTags.Children.Clear();
   void Chip(string text,Action remove){
-   var b=Small(text+"  ×",()=>{remove();RefreshLabels();Refilter();});b.Foreground=accentText;b.ToolTip=text;activeTags.Children.Add(b);
+   var b=Small(text+"  ×",()=>{remove();RefreshLabels();Refilter();});Dense(b);b.Foreground=text.Contains("Без ")?Ink("#FF998E"):accentText;b.ToolTip=text;activeTags.Children.Add(b);
   }
   if(untagged)Chip("Без тегов",()=>untagged=false);
   foreach(int i in SetBits(wanted|omit))Chip(((omit&Bit(i))!=0?"Без ":"")+names[i],()=>{wanted&=~Bit(i);omit&=~Bit(i);galleryTabs.Remove(i);});
   foreach(var (subject,c) in galleryTabs){
-   foreach(int i in SetBits(c.Include|c.Exclude))Chip(names[subject]+" · "+((c.Exclude&Bit(i))!=0?"Без ":"")+names[i],()=>galleryTabs[subject]=c with{Include=c.Include&~Bit(i),Exclude=c.Exclude&~Bit(i)});
+   foreach(int i in SetBits(c.Include|c.Exclude))Chip(names[subject]+" · "+((c.Exclude&Bit(i))!=0?"Без ":"")+names[i],()=>galleryTabs[subject]=CleanCostume(c with{Include=c.Include&~Bit(i),Exclude=c.Exclude&~Bit(i)}));
    foreach(int g in SetBits(c.Required|c.Missing))Chip(((c.Required&Bit(g))!=0?"Есть · ":"Нет · ")+category[g],()=>galleryTabs[subject]=c with{Required=c.Required&~Bit(g),Missing=c.Missing&~Bit(g)});
   }
   foreach(int g in SetBits(missing|required))Chip(((required&Bit(g))!=0?"Есть · ":"Нет · ")+category[g],()=>{missing&=~Bit(g);required&=~Bit(g);});
   int count=activeTags.Children.Count;otherFilter.Content=count==0?"Фильтры ⌄":$"Фильтры · {count} ⌄";Mark(otherFilter,count>0);if(count==0)otherFilter.Background=Surface("#35373B");
   resetGallery.Visibility=count>0?Visibility.Visible:Visibility.Collapsed;
-  activeTags.Visibility=count is >0 and <=5?Visibility.Visible:Visibility.Collapsed;
+  activeTags.Visibility=!filtering&&count is >0 and <=5?Visibility.Visible:Visibility.Collapsed;
  }
  void OtherFilters(Button owner){
   if(filtering){CloseInspector();return;}
-  filtering=true;brushMode=false;folderTargets=null;Highlights(false);
+  filtering=true;RefreshLabels();brushMode=false;folderTargets=null;Highlights(false);
   var content=new DockPanel();var side=Col();side.Width=160;side.Margin=new Thickness(0,0,10,0);
   var head=new DockPanel();var close=Small("×",CloseInspector);close.ToolTip="Закрыть фильтры";Put(head,close,Dock.Right);head.Children.Add(T("Фильтры",16,mint));side.Children.Add(head);
-  Put(content,side,Dock.Left);content.Children.Add(SlimScroll(TagFilter(true,side)));OpenShelf(content);
+  var sideScroll=SlimScroll(side);sideScroll.Width=180;Put(content,sideScroll,Dock.Left);content.Children.Add(SlimScroll(TagFilter(true,side)));OpenShelf(content);
  }
 
  HashSet<string> selection=new(CI);List<string> results=new();

@@ -52,6 +52,7 @@ class Settings {
  public List<string> RecentColors=new();
  public string LineColor="#FFDB91",SoundFile="";
  public bool BreakSound=true,ShowHints=true;
+ public HashSet<string> FavoriteTags=new(),ClosedCompact=new();
  public HashSet<string> PinnedGroups=new(),OpenGroups=new(){"subject","gender"},HiddenGroups=new(),HiddenTags=new(),HiddenTools=new();
  public List<string> TagOrder=new();
  public Dictionary<int,string> BrushNames=new();
@@ -134,6 +135,3 @@ static class Data {
  var a=BitmapSource.Create(f.PixelWidth,f.PixelHeight,96,96,PixelFormats.Bgra32,null,data,stride);a.Freeze();return a;
  }
 }
-
-
-

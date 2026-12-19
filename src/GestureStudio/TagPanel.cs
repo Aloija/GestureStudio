@@ -2,7 +2,7 @@ partial class Studio{
  sealed class TagColumns:Panel{
    Size Place(double width,bool arrange){
     if(double.IsInfinity(width))width=330;
-    int count=Math.Clamp((int)(width/280),1,4);double w=width/count;
+    int count=Math.Clamp((int)(width/380),1,4);double w=width/count;
     var heights=new double[count];int index=0;
     foreach(UIElement el in InternalChildren){
      int c=index++%count;
@@ -32,8 +32,54 @@ partial class Studio{
   return EditorGroupOrder(mask).OrderBy(g=>g==0?-1:cfg.PinnedGroups.Contains(definitions[g].Id)?0:1);
  }
  static void Flip(HashSet<string> values,string key){if(!values.Add(key))values.Remove(key);}
+
+ static void Dense(Button b){
+  b.Height=25;b.MinHeight=0;b.Padding=new Thickness(5,1,5,1);b.Margin=new Thickness(1);
+ }
+ static void OnHover(FrameworkElement area,Button b){
+  Dense(b);b.Opacity=0;
+  void Show()=>b.Opacity=area.IsMouseOver||b.IsKeyboardFocused?1:0;
+  area.MouseEnter+=(_,_)=>Show();area.MouseLeave+=(_,_)=>Show();
+  b.GotKeyboardFocus+=(_,_)=>Show();b.LostKeyboardFocus+=(_,_)=>Show();
+ }
+ static DockPanel CompactLine(int g,bool open,Action toggle,UIElement content,Button tool=null){
+  var line=new DockPanel{Background=Brushes.Transparent,Margin=new Thickness(1,1,3,1)};
+  string label=definitions[g].Id switch{
+   "subject"=>"Категория","reference"=>"Тип","gender"=>"Пол / группа","pose"=>"Поза",
+   "motion"=>"Движение","body"=>"Части тела","costume"=>"↳ Тип","camera"=>"Камера",_=>category[g]};
+  var title=Single(toggle==null?label:(open?"⌄ ":"› ")+label,12,muted);
+  title.ToolTip=category[g];title.Width=98;title.Margin=new Thickness(2,0,2,0);title.Height=27;
+  title.VerticalAlignment=VerticalAlignment.Top;title.Padding=new Thickness(0,5,0,0);
+  title.Background=Brushes.Transparent;title.Cursor=toggle==null?Cursors.Arrow:Cursors.Hand;
+  title.MouseLeftButtonUp+=(_,e)=>{e.Handled=true;toggle?.Invoke();};
+  Put(line,title,Dock.Left);
+  if(tool!=null){Put(line,tool,Dock.Right);tool.VerticalAlignment=VerticalAlignment.Top;OnHover(line,tool);}
+  line.Children.Add(content);return line;
+ }
+ bool DefaultOpen(int g)=>cfg.OpenGroups.Contains(definitions[g].Id)||
+  !cfg.ClosedCompact.Contains(definitions[g].Id)&&definitions[g].Id is "subject" or "reference" or "gender" or "clothes" or "pose" or "motion" or "view" or "costume";
+ void ToggleOpen(int g,bool open){
+  var id=definitions[g].Id;
+  if(open){cfg.OpenGroups.Remove(id);cfg.ClosedCompact.Add(id);}
+  else{cfg.OpenGroups.Add(id);cfg.ClosedCompact.Remove(id);}
+  Save();
+ }
+ static WrapPanel FavoritesRow(){
+  var row=Row();var title=Single("★  Избранное",12,mint);title.Width=96;title.Margin=new Thickness(4,4,2,4);row.Children.Add(title);return row;
+ }
  void TagGroups(TagPanelState panel,Mask mask,Mask local,Mask shared,Func<int,FrameworkElement> make,Action repaint){
   var host=panel.Rows;host.Children.Clear();
+  var favorites=FavoritesRow();
+  FrameworkElement MakeTag(int i){
+   var view=make(i);
+   if(view is Border wrapper&&wrapper.Child is Button b){
+    Dense(b);wrapper.Margin=new Thickness(0);
+    string key=TagKey(i);
+    b.ToolTip=(b.ToolTip==null?"":b.ToolTip+"\n")+(cfg.FavoriteTags.Contains(key)?"ПКМ — открепить тег":"ПКМ — закрепить тег");
+    b.PreviewMouseRightButtonUp+=(_,e)=>{e.Handled=true;Flip(cfg.FavoriteTags,key);Save();repaint();};
+   }
+   return view;
+  }
   TagColumns columns=null;
   if(panel.Wide){
    columns=new TagColumns();host.Children.Add(columns);
@@ -43,7 +89,15 @@ partial class Studio{
   var subjects=groups[0].Where(i=>(mask&Bit(i))!=0).ToArray();
   if(!subjects.Contains(panel.Subject))panel.Subject=subjects.FirstOrDefault(-1);
   int subject=panel.Subject;
-  foreach(int g in PanelOrder(subject<0?mask:Bit(subject))){
+  bool dressed=(mask&Bit(3))!=0;
+  StackPanel clothing=null;
+  var order=PanelOrder(subject<0?mask:Bit(subject)).ToList();
+  int costume=order.FindIndex(i=>definitions[i].Id=="costume");
+  if(dressed&&costume>=0&&order.Any(i=>definitions[i].Id=="clothes")){
+   int item=order[costume];order.RemoveAt(costume);
+   order.Insert(order.FindIndex(i=>definitions[i].Id=="clothes")+1,item);
+  }
+  foreach(int g in order){
    var id=definitions[g].Id;var bits=CategoryBits(g);var chosen=bits&mask;
    if(g!=0){
     if(cfg.HiddenGroups.Contains(id)&&chosen==0)continue;
@@ -53,36 +107,30 @@ partial class Studio{
    }
    var choices=groups[g].Where(i=>ShowTag(i,mask|local)&&TagRelevant(i,mask,local)&&(subject<0||g==0||TagForSubject(i,subject))&&(Match(category[g])||Match(names[i]))).ToArray();
    if(choices.Length==0)continue;
-   bool pinned=cfg.PinnedGroups.Contains(id);
-   bool open=q!=""||cfg.OpenGroups.Contains(id)||g==0&&subject<0;
-   var head=new DockPanel();
-   if(g!=0){
-    var pin=Small("",()=>{Flip(cfg.PinnedGroups,id);if(!pinned)cfg.OpenGroups.Add(id);repaint();});
-    pin.Content=Glyph(pin,"pin",14);pin.ToolTip=pinned?"Открепить группу":"Закрепить группу";pin.Padding=new Thickness(4);pin.Margin=new Thickness(1);
-    pin.Background=Brushes.Transparent;pin.Foreground=pinned?accentText:Ink("#92969E");Put(head,pin,Dock.Right);
+   foreach(int i in choices.Where(i=>cfg.FavoriteTags.Contains(TagKey(i))))favorites.Children.Add(MakeTag(i));
+   bool nested=id=="costume"&&clothing!=null;
+   bool open=q!=""||DefaultOpen(g)||g==0&&subject<0;
+   var groupBox=Col();
+   if(nested)clothing.Children.Add(groupBox);
+   else if(columns!=null)columns.Children.Add(groupBox);else host.Children.Add(groupBox);
+   if(id=="clothes")clothing=groupBox;
+   Button pin=null;
+   if(g!=0&&!nested){
+    bool pinned=cfg.PinnedGroups.Contains(id);
+    pin=Small("",()=>{Flip(cfg.PinnedGroups,id);if(!pinned)ToggleOpen(g,false);else Save();repaint();});
+    pin.Content=Glyph(pin,"pin",14);pin.ToolTip=pinned?"Открепить группу":"Закрепить группу";
+    pin.Background=Brushes.Transparent;pin.Foreground=pinned?accentText:Ink("#92969E");
    }
-   var caption=Single((open?"⌄  ":"›  ")+category[g],13);caption.Margin=new Thickness(3,8,2,8);
-   var hit=new DockPanel{Background=Brushes.Transparent,Cursor=Cursors.Hand};
-   Put(hit,caption,Dock.Left);
-   string text=chosen==0?"—":Summary(chosen)+((chosen&~shared)!=0?"  ◐":"");
-   var summary=Single(open?"":text,12,chosen==0?muted:mint);summary.HorizontalAlignment=HorizontalAlignment.Right;summary.Margin=new Thickness(3,8,2,8);hit.Children.Add(summary);
-   hit.MouseLeftButtonUp+=(_,e)=>{e.Handled=true;Flip(cfg.OpenGroups,id);repaint();};
-   var groupBox=host;
-   if(panel.Wide){groupBox=Col();groupBox.Margin=new Thickness(5,0,7,0);columns.Children.Add(groupBox);}
-   head.Children.Add(hit);groupBox.Children.Add(head);
-   if(open){var row=Row();foreach(int i in choices){
-    var view=make(i);
-    if(view is Border wrapper&&wrapper.Child is Button b){
-     b.Padding=new Thickness(5,5,5,5);b.Margin=new Thickness(1);
-     
-    }
-    row.Children.Add(view);
-   }groupBox.Children.Add(row);}
-   groupBox.Children.Add(new Border{Height=1,Background=Surface("#414347"),Margin=new Thickness(2,3,2,2)});
+   var row=Row();
+   if(open)foreach(int i in choices)row.Children.Add(MakeTag(i));
+   else row.Children.Add(Single(chosen==0?"—":Summary(chosen)+((chosen&~shared)!=0?"  ◐":""),12,chosen==0?muted:mint));
+   groupBox.Children.Add(CompactLine(g,open,()=>{ToggleOpen(g,open);repaint();},row,pin));
+   groupBox.Children.Add(new Border{Height=1,Background=Surface("#414347"),Margin=new Thickness(2,1,2,1)});
    if(g==0&&subjects.Length>1){
     var tabs=Row();foreach(int s in subjects)tabs.Children.Add(Small(names[s],()=>{panel.Subject=s;repaint();},s==subject));groupBox.Children.Add(tabs);
    }
   }
+  if(favorites.Children.Count>1)host.Children.Insert(0,favorites);
   if((columns?.Children.Count??host.Children.Count)==0)host.Children.Add(T("Нет подходящих тегов",13,muted));
  }
  string OriginOf(string path,int i){

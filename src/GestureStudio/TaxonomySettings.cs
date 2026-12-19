@@ -11,11 +11,11 @@ partial class Studio{
  FrameworkElement TaxonomySettings(){
  if(run!=null)return Card(T("Категории и теги",17,mint),T("Заверши текущую сессию, чтобы изменить структуру тегов.",14,muted));
  var page=Col();var chooser=Pick(Array.Empty<string>(),"",false);chooser.Width=250;var list=Col();var form=Col();
- string selected="subject";bool refreshing=false;
+ int[] menuOrder=Array.Empty<int>();string selected="subject";bool refreshing=false;
  string[] iconKeys={"tag","topic11","topic1","topic2","topic10","topic12","topic25","topic0","topic7","topic3","topic9","topic8","topic14","topic23","heart","clock"};
  string[] icons={"Ярлык","Люди","Животные","Предметы","Пейзажи","Техника","Архитектура","Портрет","Поза","Одежда","Руки","Ноги","Ракурс","Горы","Сердце","Время"};
  void Refresh(){
- refreshing=true;BuildTaxonomy();chooser.ItemsSource=definitions.Select(x=>x.Name).ToArray();chooser.SelectedIndex=Math.Max(0,Array.FindIndex(definitions,x=>x.Id==selected));selected=definitions[chooser.SelectedIndex].Id;refreshing=false;PaintList();}
+ refreshing=true;BuildTaxonomy();menuOrder=EditorGroupOrder(0).ToArray();chooser.ItemsSource=menuOrder.Select(i=>definitions[i].Name).ToArray();chooser.SelectedIndex=Math.Max(0,Array.FindIndex(menuOrder,i=>definitions[i].Id==selected));selected=definitions[menuOrder[chooser.SelectedIndex]].Id;refreshing=false;PaintList();}
  void Commit(){Save();Refresh();form.Children.Clear();}
  string Clean(TextBox box){string n=box.Text.Trim();if(n.Length==0||n.Length>48)throw new InvalidOperationException("Введи название от 1 до 48 символов.");return n;}
  void Backup(){Data.Write("before-taxonomy-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"),cfg);}
@@ -42,19 +42,27 @@ partial class Studio{
  void ConfirmRemove(string label,Action action){
  if(MessageBox.Show(this,$"Удалить «{label}»? Назначения этих тегов будут удалены из разметки и фильтров. Перед удалением сохранится резервная копия настроек.",Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
  try{Backup();action();Commit();}catch(Exception e){Info(e.Message);}}
- void ShiftGroup(UserGroup g,int delta){int i=cfg.UserGroups.IndexOf(g),j=i+delta;if(j<0||j>=cfg.UserGroups.Count)return;(cfg.UserGroups[i],cfg.UserGroups[j])=(cfg.UserGroups[j],cfg.UserGroups[i]);Commit();}
+
  void ShiftTag(UserTag t,int delta){var siblings=cfg.UserTags.Where(x=>x.Group==t.Group).ToList();int j=siblings.IndexOf(t)+delta;if(j<0||j>=siblings.Count)return;int a=cfg.UserTags.IndexOf(t),b=cfg.UserTags.IndexOf(siblings[j]);(cfg.UserTags[a],cfg.UserTags[b])=(cfg.UserTags[b],cfg.UserTags[a]);Commit();}
  void PaintList(){
  list.Children.Clear();var group=definitions.First(g=>g.Id==selected);var custom=cfg.UserGroups.FirstOrDefault(g=>g.Id==selected);
+ if(selected!="subject"){
+  void Move(int delta){
+   var order=menuOrder.Skip(1).Select(i=>definitions[i].Id).ToList();int k=order.IndexOf(selected),j=k+delta;
+   if(k<0||j<0||j>=order.Count)return;(order[k],order[j])=(order[j],order[k]);cfg.TagOrder=order;Commit();
+  }
+  list.Children.Add(Row(C("Показывать группу",!cfg.HiddenGroups.Contains(selected),on=>{if(on)cfg.HiddenGroups.Remove(selected);else cfg.HiddenGroups.Add(selected);}),C("Закрепить",cfg.PinnedGroups.Contains(selected),on=>{if(on)cfg.PinnedGroups.Add(selected);else cfg.PinnedGroups.Remove(selected);}),Small("↑",()=>Move(-1)),Small("↓",()=>Move(1))));
+ }
+ list.Children.Add(Row(Small("Сбросить вид и порядок",()=>{cfg.TagOrder.Clear();cfg.HiddenGroups.Clear();cfg.HiddenTags.Clear();cfg.PinnedGroups.Clear();Commit();})));
  var head=Row(Small("+ Тег",()=>EditTag(),true));if(custom!=null){
- head.Children.Add(Small("Изменить",()=>EditGroup(custom)));head.Children.Add(Small("↑",()=>ShiftGroup(custom,-1)));head.Children.Add(Small("↓",()=>ShiftGroup(custom,1)));head.Children.Add(Small("Удалить",()=>ConfirmRemove(custom.Name,()=>{RemoveUserTags(cfg.UserTags.Where(t=>t.Group==custom.Id));cfg.UserGroups.RemoveAll(g=>g.Id==custom.Id);selected="subject";})));}list.Children.Add(head);
- var native=Row();foreach(int i in group.Tags.Where(i=>i<CustomStart)){var btn=TagButton(i,()=>{});btn.IsHitTestVisible=false;btn.Background=Ink("#414347");native.Children.Add(btn);}
+ head.Children.Add(Small("Изменить",()=>EditGroup(custom)));head.Children.Add(Small("Удалить",()=>ConfirmRemove(custom.Name,()=>{RemoveUserTags(cfg.UserTags.Where(t=>t.Group==custom.Id));cfg.UserGroups.RemoveAll(g=>g.Id==custom.Id);selected="subject";})));}list.Children.Add(head);
+ var native=Row();foreach(int i in group.Tags.Where(i=>i<CustomStart)){var btn=TagButton(i,()=>{Flip(cfg.HiddenTags,TagKey(i));Commit();});Mark(btn,!cfg.HiddenTags.Contains(TagKey(i)));btn.ToolTip="Показывать при разметке и поиске. Назначенные теги сохранятся";native.Children.Add(btn);}
  if(native.Children.Count>0)list.Children.Add(TagSection(Array.FindIndex(definitions,g=>g.Id==selected),native));
  foreach(var t in cfg.UserTags.Where(t=>t.Group==selected)){
  var line=new DockPanel();Put(line,Small("×",()=>ConfirmRemove(t.Name,()=>RemoveUserTags(new[]{t}))),Dock.Right);Put(line,Small("Изменить",()=>EditTag(t)),Dock.Right);Put(line,Small("↓",()=>ShiftTag(t,1)),Dock.Right);Put(line,Small("↑",()=>ShiftTag(t,-1)),Dock.Right);
- var b=TagButton(t.Slot,()=>EditTag(t));b.HorizontalAlignment=HorizontalAlignment.Left;b.Background=Ink(panel);line.Children.Add(b);list.Children.Add(line);}
+ var b=TagButton(t.Slot,()=>EditTag(t));b.HorizontalAlignment=HorizontalAlignment.Left;b.Background=Surface(panel);line.Children.Add(b);list.Children.Add(line);}
  if(group.Tags.Length==0)list.Children.Add(T("Добавь первый тег в эту категорию.",13,muted));}
- chooser.SelectionChanged+=(_,_)=>{if(refreshing||chooser.SelectedIndex<0)return;selected=definitions[chooser.SelectedIndex].Id;form.Children.Clear();PaintList();};
+ chooser.SelectionChanged+=(_,_)=>{if(refreshing||chooser.SelectedIndex<0)return;selected=definitions[menuOrder[chooser.SelectedIndex]].Id;form.Children.Clear();PaintList();};
  page.Children.Add(T("Категории и теги",17,mint));page.Children.Add(T("Собственные теги можно добавлять в любую группу, включая основные категории.",13,muted));
  page.Children.Add(Row(chooser,Small("+ Категория",()=>EditGroup())));page.Children.Add(form);page.Children.Add(list);
  Refresh();var scroll=SlimScroll(page);scroll.MaxHeight=440;return scroll;}

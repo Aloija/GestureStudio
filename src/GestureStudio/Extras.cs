@@ -21,7 +21,7 @@ partial class Studio{
  if((dirs?cfg.Sources.ContainsKey(k):cfg.Filters.ContainsKey(k))&&MessageBox.Show(this,"Заменить «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  if(dirs)cfg.Sources[k]=Snapshot();else{cfg.Filters[k]=new[]{cfg.Filter,cfg.Deny};cfg.SubjectPresets[k]=CopyClauses(cfg.SubjectFilters);}Save();name.Clear();Paint();},true);
  popup.Child=Card(T(dirs?"Пресеты папок":"Пресеты фильтра",16),Row(name,save),scroll);popup.IsOpen=true;name.Focus();}
- anchorBtn=Small("☰",Open);anchorBtn.Width=44;anchorBtn.Height=46;anchorBtn.ToolTip=dirs?"Пресеты папок":"Пресеты фильтра";
+ anchorBtn=Small("",Open);anchorBtn.Content=Glyph(anchorBtn,"bookmark",18);anchorBtn.Width=44;anchorBtn.Height=46;anchorBtn.ToolTip=dirs?"Пресеты папок":"Пресеты фильтра";
  var d=new DockPanel();Put(d,anchorBtn,Dock.Right);d.Children.Add(main);return d;}
  ScrollViewer stripView;Canvas stripCanvas;Border stripBox;int stripVersion;
  void MakeStrip(){
@@ -46,6 +46,6 @@ partial class Studio{
  async void Load(Image img,string f,Button b){
  if(small.TryGetValue(f,out var cached)){img.Source=cached;return;}
  await Task.Delay(80);if(token!=stripVersion)return;await thumbs.WaitAsync();
- try{if(token!=stripVersion)return;var bmp=await Task.Run(()=>Data.Decode(f,190));if(token==stripVersion)img.Source=bmp;}
+ try{if(token!=stripVersion)return;var bmp=await Task.Run(()=>CachedPhoto(f));if(token==stripVersion)img.Source=bmp;}
  catch{b.Content="×";b.IsEnabled=false;}finally{thumbs.Release();}}}
 }

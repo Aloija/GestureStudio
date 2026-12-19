@@ -21,7 +21,7 @@ partial class Studio{
  static int[] orderedTags;
  static readonly string[] builtInNames={
  "Портреты","Животные","Предметы","В одежде","Без одежды","Мужчины","Женщины","Позы","Ноги","Руки","Пейзажи","Люди","Техника","Группа","Спереди","Сзади","Сбоку","Три четверти","Сильный ракурс / сокращение","Торс","В полный рост","Голова","Лес","Горы","Вода","Город","Небо","Птицы","Млекопитающие","Рептилии",
- "Архитектура","Плечевой пояс","Спина","Таз","Стоя","Сидя","Лёжа","На коленях","На корточках","В воздухе","Статичная","Динамичная","Повседневная","Историческая","Спортивная","Фантастическая","Доспехи","Драпировки","Сверху","Снизу","На уровне объекта","Рыбы","Амфибии","Насекомые","Паукообразные","Морские беспозвоночные","Лапы","Крылья","Хвост","Шерсть","Перья","Чешуя","Панцирь","Поля","Пустыня","Побережье","Болота","Джунгли","Пещеры","Холмы","Экстерьер","Интерьер","Архитектурные детали","Руины","Историческая","Современная","Индустриальная","Фантастическая","Двери","Окна","Арки","Колонны","Лестницы","Крыши","Бытовые предметы","Мебель","Посуда","Инструменты","Украшения","Одежда","Еда","Скульптуры","Растения","Одиночный предмет","Натюрморт","Наземный транспорт","Авиация","Водный транспорт","Космическая техника","Роботы","Механизмы","Промышленное оборудование","Холодное оружие","Огнестрельное оружие","Общий вид","Технические детали","Внутреннее устройство"};
+ "Архитектура","Плечевой пояс","Спина","Таз","Стоя","Сидя","Лёжа","На коленях","На корточках","В воздухе","Статичная","Динамичная","Повседневная","Историческая","Спортивная","Фантастическая","Доспехи","Драпировки","Сверху","Снизу","На уровне объекта","Рыбы","Амфибии","Насекомые","Паукообразные","Морские беспозвоночные","Лапы","Крылья","Хвост","Шерсть","Перья","Чешуя","Панцирь","Поля","Пустыня","Побережье","Болота","Джунгли","Пещеры","Холмы","Экстерьер","Интерьер","Архитектурные детали","Руины","Историческая","Современная","Индустриальная","Фантастическая","Двери","Окна","Арки","Колонны","Лестницы","Крыши","Бытовые предметы","Мебель","Посуда","Инструменты","Украшения","Одежда","Еда","Скульптуры","Растения","Одиночный предмет","Натюрморт","Наземный транспорт","Авиация","Водный транспорт","Космическая техника","Роботы","Механизмы","Промышленное оборудование","Холодное оружие","Огнестрельное оружие","Общий вид","Технические детали","Внутреннее устройство","В полный рост","По колено","По пояс","По грудь","По плечи","Крупный план","Деталь","По бёдра"};
  static string BuiltKey(int i)=>"b"+i;
  static string[] Keys(params int[] a)=>a.Select(BuiltKey).ToArray();
  static GroupDef G(string id,string label,bool single,int[] tags,int[] subjects=null,int requires=-1)=>new(id,label,single,tags,subjects==null?Array.Empty<string>():Keys(subjects),requires<0?null:BuiltKey(requires));
@@ -34,7 +34,8 @@ partial class Studio{
  G("pose","Положение тела",false,new[]{34,35,36,37,38,39},new[]{11}),
  G("motion","Характер позы",true,new[]{40,41},new[]{11}),
  G("costume","Одежда и костюмы",false,new[]{42,43,44,45,46,47},new[]{11},3),
- G("view","Ракурс",false,new[]{14,15,16,17},new[]{11,1,2,12,30}),
+ // Keep the next two slots for conditions in older filter presets.
+ G("view","Ракурс",false,new[]{14,15,16,17,48,49,50,18},new[]{11,1,2,12,30}),
  G("camera","Положение камеры",false,new[]{48,49,50},new[]{11,1,2,12,30}),
  G("perspective","Перспектива",false,new[]{18},new[]{11,1,2,12,30}),
  G("terrain","Местность",false,new[]{22,23,24,25,26,63,64,65,66,67,68,69},new[]{10}),
@@ -46,11 +47,14 @@ partial class Studio{
  G("objects","Виды предметов",false,new[]{84,85,86,87,88,89,90,91,92},new[]{2}),
  G("arrangement","Композиция предметов",false,new[]{93,94},new[]{2}),
  G("machines","Виды техники",false,new[]{95,96,97,98,99,100,101,102,103},new[]{12}),
- G("machinedetail","Детализация техники",false,new[]{104,105,106},new[]{12})};
+ G("machinedetail","Детализация техники",false,new[]{104,105,106},new[]{12}),
+ G("crop","Кроп",true,new[]{107,108,114,109,110,111,112,113},new[]{11})};
  void BuildTaxonomy(){
  cfg.UserGroups??=new();cfg.UserTags??=new();cfg.NextTagSlot=Math.Max(CustomStart,Math.Max(cfg.NextTagSlot,cfg.UserTags.Select(t=>t.Slot+1).DefaultIfEmpty(CustomStart).Max()));
  names=new string[SlotCount];Array.Copy(builtInNames,names,builtInNames.Length);
  foreach(var t in cfg.UserTags)if(t.Slot>=CustomStart&&t.Slot<SlotCount)names[t.Slot]=t.Name;
+ for(int j=0;j<cfg.UserTags.Count;j++)if(cfg.UserTags[j].Group is "camera" or "perspective")cfg.UserTags[j]=cfg.UserTags[j] with{Group="view"};
+ foreach(var list in new[]{cfg.OpenGroups,cfg.PinnedGroups})if(list.Remove("camera")|list.Remove("perspective"))list.Add("view");
  var all=BuiltGroups().Concat(cfg.UserGroups.Select(g=>new GroupDef(g.Id,g.Name,g.Single,Array.Empty<int>(),g.Subjects??Array.Empty<string>(),null,g.Icon))).ToArray();
  definitions=all.Select(g=>g with{Tags=g.Tags.Concat(cfg.UserTags.Where(t=>t.Group==g.Id&&t.Slot>=CustomStart&&t.Slot<SlotCount).Select(t=>t.Slot)).Distinct().ToArray()}).ToArray();
  groups=definitions.Select(g=>g.Tags).ToArray();category=definitions.Select(g=>g.Name).ToArray();
@@ -82,17 +86,18 @@ partial class Studio{
  var m=mask&CategoryBits(0);var other=mask&~CategoryBits(0)&activeBits;
  label.Text="";label.Inlines.Clear();label.ToolTip=Summary(mask);
  if(m!=0)label.Inlines.Add(new System.Windows.Documents.Run(Summary(m)){Foreground=accentText,FontWeight=FontWeights.SemiBold});
- if(m!=0&&other!=0)label.Inlines.Add(new System.Windows.Documents.Run("  |  "){Foreground=Ink(muted)});
- if(other!=0||m==0)label.Inlines.Add(new System.Windows.Documents.Run(Summary(other)){Foreground=Ink(muted)});
+ if(m!=0&&other!=0)label.Inlines.Add(new System.Windows.Documents.Run("  |  "){Foreground=Surface(muted)});
+ if(other!=0||m==0)label.Inlines.Add(new System.Windows.Documents.Run(Summary(other)){Foreground=Surface(muted)});
  }
  static FrameworkElement TagSection(int g,UIElement row){
  var head=T(category[g],g==0?14:12,g==0?mint:muted);head.FontWeight=g==0?FontWeights.SemiBold:FontWeights.Normal;
  if(g!=0){
- var key=definitions[g].Icon;if(key!=null&&paths.TryGetValue(key,out var geo)){var shape=new System.Windows.Shapes.Path{Data=Geometry.Parse(geo),Stroke=Ink(muted),StrokeThickness=1.6,Stretch=Stretch.Uniform,Width=13,Height=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(7,0,0,0)};return Col(Row(shape,head),row);}return Col(head,row);}
- return new Border{Child=Col(head,row),Padding=new Thickness(5),Margin=new Thickness(2,5,2,6),Background=Ink("#383A3E"),CornerRadius=new CornerRadius(8),BorderBrush=accent,BorderThickness=new Thickness(1)};}
+ var key=definitions[g].Icon;if(key!=null&&paths.TryGetValue(key,out var geo)){var shape=new System.Windows.Shapes.Path{Data=Geometry.Parse(geo),Stroke=Surface(muted),StrokeThickness=1.6,Stretch=Stretch.Uniform,Width=13,Height=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(7,0,0,0)};return Col(Row(shape,head),row);}return Col(head,row);}
+ return new Border{Child=Col(head,row),Padding=new Thickness(5),Margin=new Thickness(2,5,2,6),Background=Surface("#383A3E"),CornerRadius=new CornerRadius(8),BorderBrush=accent,BorderThickness=new Thickness(1)};}
  string TagIcon(int i){
  if(paths.ContainsKey("topic"+i))return "topic"+i;
  if(i>=CustomStart)return cfg.UserTags.FirstOrDefault(t=>t.Slot==i)?.Icon is string k&&paths.ContainsKey(k)?k:"tag";
+ if(i>=107)return "finder";
  if(i==30)return "topic25";
  if(i>=95)return "topic12";if(i>=84)return "topic2";if(i>=70)return "topic25";if(i>=63)return "topic10";if(i>=51)return "topic1";if(i>=48)return "topic14";if(i>=42)return "topic3";if(i>=34)return "topic7";return "topic19";}
 }

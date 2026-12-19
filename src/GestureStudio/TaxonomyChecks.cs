@@ -1,5 +1,9 @@
 partial class Studio{
  void CheckTaxonomy(string path,Action<string> render){
+ var views=GroupOrder(11).Where(i=>definitions[i].Id is "view" or "camera" or "perspective").ToArray();
+ if(views.Length!=1||!new[]{14,15,16,17,48,49,50,18}.All(groups[views.Single()].Contains))throw new Exception("View group");
+ var angle=Bit(16)|Bit(48)|Bit(18);var oldCamera=Array.FindIndex(definitions,d=>d.Id=="camera");
+ if(Apply(Bit(11),angle)!=(Bit(11)|angle)||!ClauseMatches(angle,new(angle,0))||ClauseMatches(Bit(16),new(0,0,0,Bit(oldCamera))))throw new Exception("View presets");
  var oldTags=cfg.Tags;var oldFilters=cfg.Filters;var oldF=cfg.Filter;var oldD=cfg.Deny;int oldVersion=cfg.TagVersion;
  var savedGroups=cfg.UserGroups;var savedTags=cfg.UserTags;var savedNext=cfg.NextTagSlot;
  var packedLegacy=(Mask)((1L<<20)|(1L<<21)|(1L<<11)|(1L<<(32+5)));

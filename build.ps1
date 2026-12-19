@@ -20,6 +20,13 @@ try {
         $result = Get-Content -LiteralPath (Join-Path $testDir 'result.txt') -Raw
         Write-Host $result
         if ($process.ExitCode -ne 0 -or !$result.StartsWith('PASS')) { throw 'Tests failed.' }
+        # Also test startup without the artificial synchronization context of --test.
+        $startup = Start-Process -FilePath $exe -ArgumentList '--startup-test' -WorkingDirectory $testDir -WindowStyle Hidden -PassThru
+        if (!$startup.WaitForExit(30000)) { throw 'Startup test timed out.' }
+        if ($startup.ExitCode -ne 0) { throw 'Startup test failed.' }
+        $status = Get-Content -LiteralPath (Join-Path $testDir 'startup-result.txt') -Raw
+        Write-Host $status
+        if (!$status.StartsWith('Visible=True Loaded=True Busy=0')) { throw 'Startup did not finish.' }
     }
     $archive = Join-Path $dist "GestureStudio-$version-win-x64.zip"
     Compress-Archive -LiteralPath $exe -DestinationPath $archive -Force -CompressionLevel NoCompression

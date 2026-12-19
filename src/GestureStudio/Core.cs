@@ -33,7 +33,7 @@ class Folder {
 }
 record Entry(string File,DateTime Date,double Seconds,string Session,int Limit);
 record Step(int Count,int Seconds);
-class Run { public string[] Direct;public string Queued;
+class Run { public bool Replay; public string[] Direct;public string Queued;
  public Mask? TagMask,Deny;public Dictionary<int,FilterClause> SubjectFilters;
  public string Id=Guid.NewGuid().ToString("N"), Current="";
  public List<Step> Plan=new(); public List<string> Seen=new();
@@ -45,10 +45,28 @@ class Run { public string[] Direct;public string Queued;
 }
 record FolderChoice(string Path,bool Enabled,bool Deep,bool Only,Dictionary<string,bool> Choices);
 class Settings {
+ public bool HideTree,FolderLabels,AutoMinimizePause=true,StartFull,HideTimer,MirrorRails,RememberPosition=true,RememberPin,LastPin,SkipSummary,KeepScales,LastPalette,LastTones,RememberOpacity;
+ public int PreviewLabels=1,WarnSeconds=5,FocusSeconds=4,Countdown,Voice,UiScale=100,SnapRadius=7,TickLength=10,LineWidth=15;
+ public int BlurAmount=12,ThumbQuality=84;public bool MonitorFolders=true,HideOffline,CompactUI,SoundAtStart;public string PreviewFolder="";public double LastAlpha=1;
+ public string BaseColor="#242527",TextAccent="";
+ public List<string> RecentColors=new();
+ public string LineColor="#FFDB91",SoundFile="";
+ public bool BreakSound=true,ShowHints=true;
+ public HashSet<string> PinnedGroups=new(),OpenGroups=new(){"subject","gender"},HiddenGroups=new(),HiddenTags=new(),HiddenTools=new();
+ public List<string> TagOrder=new();
+ public Dictionary<int,string> BrushNames=new();
+ public bool AutoBackup=true,AutoNext,SyncTones,KeepTimer=true,AutoFocus,Snap=true,AngleGuide,KeepEffects;
+ public int Shade=60,SampleSize=3,PaletteCount=6,ToneCount=11,ExtraTime=30,CacheGB=5,GridAlpha=80,GridWeight=15,GridCustom=8;
+ public int Brightness,Contrast,LastGrid,LastLevels; public bool LastGray;public double LastBlur;
+ public string GridColor="#FFFFFF",BackupPath="",LastFolder="";
+ public Dictionary<string,string> Keys=new();
+ public Dictionary<int,Mask> BrushesByNumber=new();
+ public Dictionary<string,PracticePreset> Sessions=new();
+ public Dictionary<string,PracticePreset> PracticePresets=new(); public bool DiaryList,HideTags;
  [System.Text.Json.Serialization.JsonIgnore] public Dictionary<string,FileStamp> Fingerprints=new(StringComparer.OrdinalIgnoreCase);
  [System.Text.Json.Serialization.JsonIgnore] public Dictionary<string,FolderAnchor[]> Anchors=new(StringComparer.OrdinalIgnoreCase);
- public Dictionary<string,FolderChoice[]> Sources=new();public Dictionary<string,Mask[]> Filters=new();public List<UserGroup> UserGroups=new();public List<UserTag> UserTags=new();public int NextTagSlot=128;public int FilterSchema;public Dictionary<int,FilterClause> SubjectFilters=new();public Dictionary<string,Dictionary<int,FilterClause>> SubjectPresets=new();public double InspectorWidth=246;
- public double PanelWidth=290;public int TagVersion; public int ThumbSize=138;
+ public Dictionary<string,FolderChoice[]> Sources=new();public Dictionary<string,Mask[]> Filters=new();public List<UserGroup> UserGroups=new();public List<UserTag> UserTags=new();public int NextTagSlot=128;public int FilterSchema;public Dictionary<int,FilterClause> SubjectFilters=new();public Dictionary<string,Dictionary<int,FilterClause>> SubjectPresets=new();public double InspectorHeight=240;
+ public double PanelWidth=252;public int TagVersion; public int ThumbSize=138;
  public string OwnAccent,OwnBackground; public bool IsCustomAccent,IsCustomBackground;
  public string Accent="#B1C1D0"; public Mask Filter,Deny; public Dictionary<string,Mask> Tags=new(StringComparer.OrdinalIgnoreCase);
  public List<Folder> Folders=new(); public List<Entry> Log=new();
@@ -93,8 +111,8 @@ static class Data {
  result=new TransformedBitmap(b,t);result.Freeze();}
  return result;
  }
- public static BitmapSource Filter(BitmapSource b,bool gray,int levels){
- if(!gray&&levels==0)return b;
+ public static BitmapSource Filter(BitmapSource b,bool gray,int levels,int light=0,int contrast=0){
+ if(!gray&&levels==0&&light==0&&contrast==0)return b;
  var f=new FormatConvertedBitmap(b,PixelFormats.Bgra32,null,0);int stride=f.PixelWidth*4;var data=new byte[stride*f.PixelHeight];f.CopyPixels(data,stride,0);
  if(levels>1){
  int width=f.PixelWidth,height=f.PixelHeight,r=Math.Clamp(Math.Max(width,height)/600,1,5);
@@ -110,8 +128,9 @@ static class Data {
  data[a]=(byte)((b0+n/2)/n);data[a+1]=(byte)((g0+n/2)/n);data[a+2]=(byte)((r0+n/2)/n);}});
  }}
  for(int i=0;i<data.Length;i+=4){
- if(gray)data[i]=data[i+1]=data[i+2]=(byte)((data[i]*19+data[i+1]*183+data[i+2]*54)>>8);
- if(levels>1)for(int j=i;j<i+3;j++)data[j]=(byte)(Math.Round(data[j]*(levels-1)/255d)*255/(levels-1));}
+ if(light!=0||contrast!=0)for(int c=i;c<i+3;c++)data[c]=(byte)Math.Clamp((data[c]-128)*(1+contrast/100d)+128+light*2,0,255);
+ if(gray&&levels<2)data[i]=data[i+1]=data[i+2]=(byte)((data[i]*19+data[i+1]*183+data[i+2]*54)>>8);}
+ if(levels>1)PhotoPalette.Tonal(data,levels,gray);
  var a=BitmapSource.Create(f.PixelWidth,f.PixelHeight,96,96,PixelFormats.Bgra32,null,data,stride);a.Freeze();return a;
  }
 }

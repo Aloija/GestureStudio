@@ -31,7 +31,7 @@ partial class Studio{
  if(selectedDirs.Count!=3)throw new Exception("folder range "+selectedDirs.Count);
  ApplyBatch(4096,0,new[]{sub,nested});if((FolderMask(nested)&4096)==0)throw new Exception("batch folders");UndoBatch();
  if((FolderMask(nested)&4096)!=0)throw new Exception("undo folders");
- render("tree-test.png");InspectTags(new[]{sub});render("inspector.png");brushMode=true;folderTargets=null;paintMask=256;Stamp(files[0]);if((Effective(files[0])&256)==0)throw new Exception("stamp");Stamp(files[0]);if((Effective(files[0])&256)!=0)throw new Exception("unstamp");CloseInspector();
+ render("tree-test.png");InspectTags(new[]{sub});render("inspector.png");brushMode=true;folderTargets=null;paintMask=256;selectStroke=false;brushAction=1;stroke=new(CI){files[0]};FinishStroke();if((Effective(files[0])&256)==0)throw new Exception("stamp");brushAction=2;stroke=new(CI){files[0]};FinishStroke();brushAction=1;if((Effective(files[0])&256)!=0)throw new Exception("unstamp");CloseInspector();
  DropBranches(new[]{branch});BuildTree();roots.Single().Select(true);BuildTree();
  if(roots.Single().Count!=6000||folder.Selected(files).Count()!=6000||Flatten(roots.Single()).Any(n=>n.Path==sub))throw new Exception("hidden folder");
  Add(sub);if(roots.Single().Count!=10000||folder.Selected(files).Count()!=10000||FolderMask(sub)==0||cfg.Folders.Count!=1)throw new Exception("restore folder");

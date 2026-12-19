@@ -102,6 +102,9 @@ partial class Studio{
  cfg.Fingerprints=Remap(cfg.Fingerprints);cfg.Anchors=Remap(cfg.Anchors);resolved.Clear();
  foreach(var (p,mask) in movedPhotoMasks){Mask current=Effective(p);if(mask==current)continue;Mask rule=cfg.Tags.GetValueOrDefault(p);Mask add=mask&~current,remove=current&~mask;rule=(rule&~remove&~RemoveBits(add))|add|RemoveBits(remove);cfg.Tags[p]=rule;}SaveIdentities();
  foreach(var f in cfg.Folders){f.Hidden=f.Hidden.Select(Map).Distinct(CI).ToList();f.Choices=Remap(f.Choices);}
+ foreach(var k in cfg.PracticePresets.Keys.ToArray()){
+ var p=cfg.PracticePresets[k];
+ cfg.PracticePresets[k]=p with{Folders=p.Folders.Select(x=>x with{Path=Map(x.Path),Choices=Remap(x.Choices)}).ToArray()};}
  foreach(var k in cfg.Sources.Keys.ToArray())cfg.Sources[k]=cfg.Sources[k].Select(x=>x with{Path=Map(x.Path),Choices=Remap(x.Choices)}).ToArray();
  if(run==null&&File.Exists(Data.FileOf("run"))){var r=Data.Read<Run>("run");r.Current=Map(r.Current);r.Seen=r.Seen.Select(Map).ToList();r.Queued=Map(r.Queued);if(r.Direct!=null)r.Direct=r.Direct.Select(Map).ToArray();Data.Write("run",r);}
  resolved.Clear();undo=null;

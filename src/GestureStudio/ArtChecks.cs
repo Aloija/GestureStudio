@@ -1,0 +1,71 @@
+partial class Studio{
+ void CheckExtras(){
+ bool before=paused;paused=true;int old=run.Extra;cfg.ExtraTime=15;AddTime();if(run.Extra!=old+15||timer.Text!="Пауза")throw new Exception("Custom time");cfg.ExtraTime=30;run.Extra=old;paused=before;Tick();}
+ void CheckPractice(Action<string> render){
+  var old=photo.Source;
+  var beforeRule=cfg.Tags.GetValueOrDefault(current);var wasPaused=paused;
+  TagCurrent();
+  if(closeDraft==null||!paused)throw new Exception("Session draft");
+  var draft=(Grid)sessionLayer.Children[1];var body=(DockPanel)((Border)draft.Children[0]).Child;
+  var buttons=((WrapPanel)body.Children[3]).Children.OfType<Button>().ToArray();
+  buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  Keyboard.ClearFocus();render("draft.png");
+  if(closeDraft==null||!paused||cfg.Tags.GetValueOrDefault(current)!=beforeRule)throw new Exception("Draft focus");
+  buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  if(closeDraft!=null||paused!=wasPaused||cfg.Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Draft commit");
+  if(beforeRule==0)cfg.Tags.Remove(current);else cfg.Tags[current]=beforeRule;
+  resolved.Clear();
+  var oldCountdown=countdownLeft;var beforeTime=run.Elapsed;countdownLeft=3;watch.Restart();Tick();
+  if(run.Elapsed!=beforeTime||frame.Visibility!=Visibility.Hidden)throw new Exception("Countdown");
+  countdownLeft=oldCountdown;Tick();
+  if(!GridOptions().Skip(2).SequenceEqual(GridOptions().Skip(2).Distinct().OrderBy(x=>x)))throw new Exception("Grid order");
+  if(AngleEnd(new(1,2),new(6,4))!=new Point(6,2)||AngleEnd(new(1,2),new(2,7))!=new Point(1,7))throw new Exception("Angle");
+  int cropIndex=Array.FindIndex(definitions,g=>g.Id=="crop");
+  if(InsertCropGroup(Bit(1)|Bit(cropIndex))!=(Bit(1)|Bit(cropIndex+1)))throw new Exception("Crop migration");
+  if(names[107]!="В полный рост"||(conflicts[107]&Bit(108))==0||names[114]!="По бёдра"||(conflicts[114]&Bit(109))==0||!groups[cropIndex].Take(4).SequenceEqual(new[]{107,108,114,109})||GroupOrder(11).SkipWhile(i=>definitions[i].Id!="motion").Skip(1).First()!=cropIndex)throw new Exception("Crop");
+  var testPixels=new byte[500*4];
+  for(int i=0;i<500;i++){int j=i*4;testPixels[j]=(byte)(12+i/100*58);testPixels[j+1]=(byte)(8+i/100*60);testPixels[j+2]=(byte)(16+i/100*59);testPixels[j+3]=255;}
+  var testPhoto=BitmapSource.Create(500,1,96,96,PixelFormats.Bgra32,null,testPixels,2000);testPhoto.Freeze();
+  for(int n=2;n<=5;n++){
+   var result=new int[500];Data.Filter(testPhoto,false,n).CopyPixels(result,2000,0);
+   if(result.Distinct().Count()!=n||result.Any(x=>(x&255)==0))throw new Exception("Palette size "+n);
+   var chroma=result.ToArray();Data.Filter(testPhoto,true,n).CopyPixels(result,2000,0);
+   if(Enumerable.Range(0,result.Length).GroupBy(k=>result[k]).Any(g=>g.Select(k=>chroma[k]).Distinct().Count()!=1))throw new Exception("Tone boundaries");
+   if(result.Any(x=>(x&255)!=((x>>8)&255)||(x&255)!=((x>>16)&255)))throw new Exception("Gray levels");
+  }
+  if(File.Exists("practice-sample.jpg"))photo.Source=Data.Decode("practice-sample.jpg",1400);
+  render("plain.png");if(sampleTray.Visibility!=Visibility.Collapsed)throw new Exception("Empty color tray");
+  FocusMode(true);FocusMode(false);if(sampleTray.Visibility!=Visibility.Collapsed)throw new Exception("Empty color tray after focus");double h=stage.ActualHeight;
+  CheckExtras();ToggleTones();SetArt("ruler");render("tones.png");
+  if(Math.Abs(h-stage.ActualHeight)>.01||toneBar.TranslatePoint(new Point(),stage).Y<stage.ActualHeight-.1)throw new Exception("Tone bar overlaps photo");
+  sketch.Lines.Add(new(new(.32,.08),new(.32,.19),Unit:true));
+  sketch.Lines.Add(new(new(.26,.26),new(.71,.26)));
+  chosen=1;PaintPractice();render("art-ruler.png");
+  var originalGuide=Selected;var oldAngle=cfg.AngleGuide;
+  cfg.AngleGuide=true;sketch.Lines[1]=Selected with{B=new(.71,.39)};PaintPractice();
+  if(!guides.Children.OfType<System.Windows.Shapes.Line>().Any(x=>x.StrokeDashArray.Count>0))throw new Exception("Angle dash");
+  var example=(BitmapSource)photo.Source;
+  showPalette=true;DrawScale();var samples=PhotoPalette.Extract(example,6);
+  foreach(var c in samples)colorsBar.Children.Add(ColorChip(c,samples.Length));
+  if(scale.Children.OfType<Border>().Any(x=>x.Child!=null||x.Height!=20)||colorsBar.Children.Count==0)throw new Exception("Tone chips");
+  toneValue=.5;DrawScale();
+  if(scale.Children.OfType<Border>().Count(x=>x.BorderThickness.Left>0)!=1)throw new Exception("Tone highlight");
+  toneValue=-1;DrawScale();
+  var toggle=MenuChoice(MenuState("Закрепить длину",true),()=>{});
+  if(toggle.Background!=accent||toggle.Content.ToString()!="Закрепить длину")throw new Exception("Active toggle");
+  render("angle.png");
+  photo.Source=Data.Filter(example,false,2);render("poster.png");photo.Source=example;
+  if(Math.Abs(stage.ActualHeight-h)>.01)throw new Exception("Palette changed photo size");
+  showPalette=false;DrawScale();colorsBar.Children.Clear();cfg.AngleGuide=oldAngle;sketch.Lines[1]=originalGuide;PaintPractice();
+  if(!Divisions(2.3,1).SequenceEqual(new double[]{1,2})||Divisions(2,1).Count()!=1)throw new Exception("Reference ticks");
+  var ratio=Length(Selected)/Length(sketch.Lines[0]);zoom=1.5;Transform();render("art-zoom.png");
+  if(Math.Abs(Length(Selected)/Length(sketch.Lines[0])-ratio)>.001)throw new Exception("Ratio after zoom");
+  Rotate();render("art-rotate.png");if(Math.Abs(Length(Selected)/Length(sketch.Lines[0])-ratio)>.001)throw new Exception("Rotate ratio");angle=0;Transform();render("art-reset.png");DeleteLine();UndoDrawing(false);if(sketch.Lines.Count!=2)throw new Exception("Undo ruler");
+  SetArt("finder");sketch.Crop=new Rect(.2,.15,.6,.7);PaintPractice();render("art-finder.png");
+  SetArt("drop");Sample(new(.5,.5));if(sampleTray.Visibility!=Visibility.Visible||!artInfo.Text.Contains("RGB"))throw new Exception("Sample");
+  FocusMode(true);render("focus.png");FocusMode(false);ShowOriginal(true);ShowOriginal(false);Reset();photo.Source=old;
+  var sample=SnapshotPractice();
+  var clone=JsonSerializer.Deserialize<PracticePreset>(JsonSerializer.Serialize(sample,Data.opt),Data.opt);
+  if(clone.Folders.Length!=sample.Folders.Length||clone.Number!=sample.Number)throw new Exception("Practice preset");
+ }
+}

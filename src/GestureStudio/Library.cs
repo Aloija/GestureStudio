@@ -35,44 +35,60 @@ partial class Studio{
  static bool Has(string s,string text)=>s.Contains(text,StringComparison.CurrentCultureIgnoreCase);
  static void Put(DockPanel parent,UIElement child,Dock side){DockPanel.SetDock(child,side);parent.Children.Add(child);}
  static TextBlock Single(string s,int size=14,string color="#F1F3F6"){var t=T(s,size,color);t.TextWrapping=TextWrapping.NoWrap;t.TextTrimming=TextTrimming.CharacterEllipsis;t.ToolTip=s;return t;}
+ Button foldAll;Action switchTree;
+ void UpdateFoldButton(){
+  bool open=roots.SelectMany(Flatten).Any(n=>n.Children.Count>0&&!expanded.Contains(n.Key));
+  foldAll.Content=Glyph(foldAll,open?"expandAll":"collapseAll",18);
+  foldAll.ToolTip=open?"Развернуть всё":"Свернуть всё";
+  foldAll.IsEnabled=roots.Any(x=>x.Children.Count>0);
+ }
+ void FoldTree(){
+  var branches=roots.SelectMany(Flatten).Where(n=>n.Children.Count>0).Select(n=>n.Key).ToArray();
+  bool open=branches.Any(k=>!expanded.Contains(k));expanded.Clear();if(open)expanded.UnionWith(branches);
+  treeSearch.Clear();Rows();treeView.ScrollToTop();
+ }
  void Manage(){
- Capture();expanded.Clear();collection=0;selectedDirs.Clear();dirAnchor=null;managing=true;galleryEpoch++;selection.Clear();active=null;treePanel=Col();treeView=SlimScroll(treePanel);
+ Capture();collection=0;selectedDirs.Clear();dirAnchor=null;managing=true;galleryEpoch++;selection.Clear();active=null;treePanel=Col();treeView=SlimScroll(treePanel);
  treeView.ScrollChanged+=(sender,e)=>{if(sender==treeView&&managing&&collection==0&&e.OriginalSource==treeView)PaintRows(false);};
  treeSearch=Box("",160);treeSearch.ToolTip="Поиск по названию или тегам папки";treeSearch.TextChanged+=(_,_)=>Rows();
  treeInfo=T("",12,muted);
  var left=new DockPanel{Margin=new Thickness(9)};
- Put(left,T("Папки",17),Dock.Top);
+var treeHead=new DockPanel();Put(treeHead,I("plus","Добавить папку",Browse),Dock.Right);foldAll=I("expandAll","Развернуть всё",FoldTree);Put(treeHead,foldAll,Dock.Right);treeHead.Children.Add(T("Папки",18));Put(left,treeHead,Dock.Top);
  Put(left,Row(T("Поиск",13,muted),treeSearch),Dock.Top);Put(left,IndexMeter(),Dock.Top);Put(left,treeInfo,Dock.Bottom);left.Children.Add(treeView);
- var header=new DockPanel{Margin=new Thickness(9,4,9,6)};Put(header,Row(B("＋  Добавить",Browse)),Dock.Right);header.Children.Add(TitleText("Папки и разметка"));
+var header=Navigation(1);
  var body=new DockPanel();Put(body,header,Dock.Top);var done=Small("   Готово   ",()=>{Save();Home();},true);done.HorizontalAlignment=HorizontalAlignment.Right;done.Margin=new Thickness(10,0,14,9);Put(body,done,Dock.Bottom);
  var columns=new Grid();columns.ColumnDefinitions.Add(new(){Width=new GridLength(cfg.PanelWidth),MinWidth=245});columns.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=398});
- var side=new Border{Child=left,Background=Ink("#2D2E31"),CornerRadius=new CornerRadius(10),Margin=new Thickness(10,0,2,10)};
- columns.Children.Add(side);var splitter=new GridSplitter{Width=6,Background=Ink("#44464A"),HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Stretch,ResizeDirection=GridResizeDirection.Columns,ResizeBehavior=GridResizeBehavior.CurrentAndNext,Cursor=Cursors.SizeWE};splitter.DragCompleted+=(_,_)=>{cfg.PanelWidth=columns.ColumnDefinitions[0].ActualWidth;Save();};columns.Children.Add(splitter);var right=Gallery();Grid.SetColumn(right,1);columns.Children.Add(right);
- var adapt=new Viewbox{Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly,Child=columns};
- void Fit(){columns.Width=Math.Max(760,body.ActualWidth-2);columns.ColumnDefinitions[0].MaxWidth=columns.Width-405;columns.Height=Math.Max(560,body.ActualHeight-108);}
- body.SizeChanged+=(_,_)=>Fit();Fit();body.Children.Add(adapt);
- Page(body);BuildTree();
+ var side=new Border{Child=left,Background=Surface("#2D2E31"),CornerRadius=new CornerRadius(10),Margin=new Thickness(10,0,2,10)};
+ columns.Children.Add(side);var splitter=new GridSplitter{Width=6,Background=Surface("#44464A"),HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Stretch,ResizeDirection=GridResizeDirection.Columns,ResizeBehavior=GridResizeBehavior.CurrentAndNext,Cursor=Cursors.SizeWE};splitter.DragCompleted+=(_,_)=>{cfg.PanelWidth=columns.ColumnDefinitions[0].ActualWidth;Save();};columns.Children.Add(splitter);Grid slot=null;switchTree=()=>{
+  var col=columns.ColumnDefinitions[0];col.MinWidth=cfg.HideTree?0:245;col.Width=new GridLength(cfg.HideTree?0:cfg.PanelWidth);
+  side.Visibility=splitter.Visibility=cfg.HideTree?Visibility.Collapsed:Visibility.Visible;Fit();
+ };
+ var right=Gallery();Grid.SetColumn(right,1);columns.Children.Add(right);
+ var adapt=new Viewbox{Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly,Child=columns};slot=new Grid{Children={adapt}};var shelf=Inspect(slot);
+ void Fit(){columns.Width=Math.Max(cfg.HideTree?480:730,slot.ActualWidth-2);columns.ColumnDefinitions[0].MaxWidth=columns.Width-405;columns.Height=Math.Max(295,slot.ActualHeight-2);}
+ switchTree();slot.SizeChanged+=(_,_)=>Fit();Fit();body.Children.Add(shelf);
+Page(body);BuildTree();RestorePosition();if(!cfg.HideTags)InspectTags();
  foreach(var f in cfg.Folders.ToArray())if(!cache.ContainsKey(f.Id)&&File.Exists(Data.Index(f)))Index(f,false);
  }
  static IEnumerable<Branch> Flatten(Branch node){yield return node;foreach(var c in node.Children)foreach(var sub in Flatten(c))yield return sub;}
  void BuildTree(){
- if(collection>0)return;var previous=active?.Key;
+ if(collection>0)return;var previous=active?.Key??cfg.LastFolder;
  roots=cfg.Folders.Select(f=>Tree(f,cache.GetValueOrDefault(f.Id)??Array.Empty<string>(),directories.GetValueOrDefault(f.Id)??new())).ToList();
  active=roots.SelectMany(Flatten).FirstOrDefault(n=>n.Key==previous)??roots.FirstOrDefault();
  if(active?.Key!=previous){selection.Clear();galleryScroll.ScrollToTop();anchor=-1;}
  Rows();ReloadGallery();}
- const int RowHeight=54;
+ int RowHeight=>cfg.FolderLabels?54:38;
  int rowStart,rowEnd;
  List<int> depths=new();
  readonly Dictionary<Branch,(Border box,TextBlock text)> drawn=new();
  void HighlightDirs(){
  foreach(var (n,item) in drawn){
- item.box.Background=selectedDirs.Contains(n.Key)||selectedDirs.Count==0&&n==active?Ink("#454951"):Brushes.Transparent;
- item.text.Foreground=n==active?accentText:Brushes.White;
+ item.box.Background=n==active?Surface("#39434E"):selectedDirs.Contains(n.Key)?Surface("#414347"):Brushes.Transparent;
+ item.text.Foreground=n==active?accentText:Surface("#FFFFFF");
  item.text.FontWeight=n==active?FontWeights.SemiBold:FontWeights.Normal;}
  treeInfo.Text=selectedDirs.Count>1?"Выбрано папок: "+selectedDirs.Count:$"Папок: {roots.SelectMany(Flatten).Count()}   ·   Галочка — в сессию";}
  void Rows(){
- if(!managing||collection>0)return;double off=treeView.VerticalOffset;depths.Clear();shownDirs.Clear();var search=treeSearch.Text.Trim();
+ if(!managing||collection>0)return;UpdateFoldButton();double off=treeView.VerticalOffset;depths.Clear();shownDirs.Clear();var search=treeSearch.Text.Trim();
  treeInfo.Text=$"Папок: {roots.SelectMany(Flatten).Count()}   ·   Галочка — в сессию";
  bool Hit(Branch n)=>Has(n.Title,search)||Has(Summary(FolderMask(n.Path)),search)||n.Children.Any(Hit);
  void AddRow(Branch n,int level){
@@ -93,11 +109,11 @@ partial class Studio{
  var arrow=B(n.Children.Count==0?"":expanded.Contains(n.Key)||treeSearch.Text.Trim()!=""?"⌄":"›",()=>{if(!expanded.Add(n.Key))expanded.Remove(n.Key);Rows();});
  arrow.Width=18;arrow.Margin=new Thickness(Math.Min(62,level*13),0,0,0);arrow.Background=Brushes.Transparent;arrow.Padding=new Thickness(0);arrow.FontSize=17;arrow.IsEnabled=n.Children.Count!=0;row.Children.Add(arrow);
  bool mixed=n.Mixed;var mark=B("",()=>{n.Select(mixed||!n.Enabled);if(n.Root.Enabled&&!cache.ContainsKey(n.Root.Id))Index(n.Root,false);Save();UpdateCount();Rows();anchor=-1;ReloadGallery();});
- mark.Content=new Border{Width=17,Height=17,CornerRadius=new CornerRadius(4),BorderThickness=new Thickness(1),BorderBrush=n.Enabled||mixed?accent:Ink("#767980"),Background=n.Enabled||mixed?accent:Brushes.Transparent,Child=mixed||n.Enabled?Glyph(mark,mixed?"minus":"check",14):null};
+ mark.Content=new Border{Width=17,Height=17,CornerRadius=new CornerRadius(4),BorderThickness=new Thickness(1),BorderBrush=n.Enabled||mixed?accent:Surface("#767980"),Background=n.Enabled||mixed?accent:Brushes.Transparent,Child=mixed||n.Enabled?Glyph(mark,mixed?"minus":"check",14):null};
  mark.ToolTip="Включить в практику вместе с подпапками";mark.Foreground=contrast;mark.Padding=new Thickness(0);mark.Margin=new Thickness(3);mark.Background=Brushes.Transparent;row.Children.Add(mark);
  var count=T(mixed?$"{n.Included:N0} / {n.Count:N0}":n.Count.ToString("N0"),12,muted);count.ToolTip="В сессии из этой папки: "+n.Included+" из "+n.Count;Put(row,count,Dock.Right);
- var title=Single(n.Title,14,n==active?mint:"#F3F4F6");title.FontWeight=n==active?FontWeights.SemiBold:FontWeights.Normal;title.ToolTip=n.Path;
- var label=Col(title);Mask mask=FolderMask(n.Path);if(mask!=0){var tags=Single("",11,muted);TagText(tags,mask);tags.Margin=new Thickness(7,0,4,5);label.Children.Add(tags);}
+ var title=Single((offline.Contains(n.Path)?"○  ":"")+n.Title,14,n==active?mint:"#F3F4F6");title.FontWeight=n==active?FontWeights.SemiBold:FontWeights.Normal;title.ToolTip=offline.Contains(n.Path)?"Нет связи · "+n.Path:n.Path;
+ var label=Col(title);Mask mask=FolderMask(n.Path);if(cfg.FolderLabels&&mask!=0){var tags=Single("",11,muted);TagText(tags,mask);tags.Margin=new Thickness(7,0,4,5);label.Children.Add(tags);}
  var click=new Border{Child=label,Cursor=Cursors.Hand,Background=Brushes.Transparent};
  click.MouseLeftButtonUp+=(_,e)=>{e.Handled=true;ChooseDir(n,Keyboard.Modifiers);};
  row.MouseRightButtonUp+=(_,e)=>{e.Handled=true;DirMenu(n);};

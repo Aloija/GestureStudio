@@ -5,13 +5,14 @@ partial class Studio{
  if(!mods.HasFlag(ModifierKeys.Control))selectedDirs.Clear();
  if(mods.HasFlag(ModifierKeys.Shift)&&first>=0){for(int i=Math.Min(first,last);i<=Math.Max(first,last);i++)selectedDirs.Add(shownDirs[i].Key);}
  else{if(!selectedDirs.Add(n.Key))selectedDirs.Remove(n.Key);dirAnchor=n.Key;}
- if(inspector?.Visibility==Visibility.Visible&&!brushMode)folderTargets=MenuTargets(n).Select(x=>x.Path).ToArray();active=n;selection.Clear();anchor=-1;galleryScroll.ScrollToTop();HighlightDirs();if(fileSearch.Text.Length>0)fileSearch.Clear();else ReloadGallery();
+ if(inspector?.Visibility==Visibility.Visible&&!filtering&&!brushMode)folderTargets=MenuTargets(n).Select(x=>x.Path).ToArray();RememberPosition();active=n;cfg.LastFolder=n.Key;selection.Clear();anchor=-1;galleryScroll.ScrollToTop();HighlightDirs();if(fileSearch.Text.Length>0)fileSearch.Clear();else ReloadGallery();RestorePosition();
  if(selectedDirs.Count>1)treeInfo.Text="Выбрано папок: "+selectedDirs.Count;}
  void Context(string title,params (string label,Action act)[] items){
  var popup=new System.Windows.Controls.Primitives.Popup{Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint,StaysOpen=false,AllowsTransparency=true};
  var stack=Col(Single(title,13,mint),Rule());
- foreach(var pair in items){if(pair.act==null)continue;var b=Small("",()=>{popup.IsOpen=false;Dispatcher.BeginInvoke(pair.act);});b.Content=new TextBlock{Text=pair.label,Width=218};b.Margin=new Thickness(1);b.Background=Ink("#37393D");b.MouseEnter+=(_,_)=>b.Background=Ink("#555962");b.MouseLeave+=(_,_)=>b.Background=Ink("#37393D");stack.Children.Add(b);}
- popup.Child=new Border{Child=stack,Width=258,Background=Ink(panel),CornerRadius=new CornerRadius(10),Padding=new Thickness(8),BorderThickness=new Thickness(1),BorderBrush=Ink("#61646A")};popup.IsOpen=true;}
+ stack.Width=244;
+ foreach(var pair in items)if(pair.act!=null)stack.Children.Add(MenuChoice(pair.label,()=>{popup.IsOpen=false;Dispatcher.BeginInvoke(pair.act);}));
+ popup.Child=MenuPanel(stack);popup.IsOpen=true;}
  void RemoveBranches(Branch[] nodes){
  if(nodes.Length==0)return;
  var what=nodes.Length==1?nodes[0].Path:"Выбрано папок: "+nodes.Length;

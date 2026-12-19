@@ -1,5 +1,31 @@
 partial class Studio{
  static Dictionary<string,string> paths=new(){
+ ["topic107"]="M3,7 V2 H8 M16,2 H21 V7 M3,17 V22 H8 M16,22 H21 V17 M10,6 A2,2 0 1 1 14,6 A2,2 0 1 1 10,6 M7,14 L9,10 H15 L17,14 M12,10 V14 L9,20 M12,14 L15,20",
+ ["topic108"]="M3,7 V2 H8 M16,2 H21 V7 M3,17 V22 H21 V17 M9.5,6 A2.5,2.5 0 1 1 14.5,6 A2.5,2.5 0 1 1 9.5,6 M6,16 L8,11 H16 L18,16 M9,12 V17 L8,22 M15,12 V17 L16,22",
+ ["topic114"]="M3,7 V2 H8 M16,2 H21 V7 M3,17 V22 H21 V17 M9,6 A3,3 0 1 1 15,6 A3,3 0 1 1 9,6 M6,18 L7,11 H17 L18,18 M9,14 V18 L8,22 M15,14 V18 L16,22 M12,20 V22",
+ ["topic109"]="M3,7 V2 H8 M16,2 H21 V7 M3,17 V22 H21 V17 M8.5,7 A3.5,3.5 0 1 1 15.5,7 A3.5,3.5 0 1 1 8.5,7 M5,19 L6,14 Q12,11 18,14 L19,19 M8,16 L9,22 M16,16 L15,22",
+ ["topic110"]="M3,7 V2 H8 M16,2 H21 V7 M3,17 V22 H21 V17 M8,8 A4,5 0 1 1 16,8 A4,5 0 1 1 8,8 M5,22 V18 Q12,12 19,18 V22",
+ ["topic111"]="M3,7 V2 H8 M16,2 H21 V7 M3,17 V22 H21 V17 M7,9 A5,6 0 1 1 17,9 A5,6 0 1 1 7,9 M5,22 Q12,14 19,22",
+ ["topic112"]="M2,7 V2 H7 M17,2 H22 V7 M2,17 V22 H7 M17,22 H22 V17 M5,10 A7,9 0 1 1 19,10 A7,9 0 1 1 5,10 M9,9 V10 M15,9 V10 M10,15 H14",
+ ["topic113"]="M2,7 V2 H7 M17,2 H22 V7 M2,17 V22 H7 M17,22 H22 V17 M2,12 Q12,1 22,12 Q12,23 2,12 Z M9,12 A3,3 0 1 1 15,12 A3,3 0 1 1 9,12",
+ ["bookmark"]="M6,3 H18 V21 L12,16 6,21 Z",
+ ["expandAll"]="M6,9 L12,3 18,9 M6,15 L12,21 18,15",
+ ["collapseAll"]="M6,3 L12,9 18,3 M6,21 L12,15 18,21",
+ ["tree"]="M3,4 H21 V20 H3 Z M9,4 V20",
+ ["search"]="M3,10 A7,7 0 1 1 17,10 A7,7 0 1 1 3,10 M15,15 L21,21",
+ ["focus"]="M2,8 V3 H7 M17,3 H22 V8 M22,16 V21 H17 M7,21 H2 V16 M9,12 A3,3 0 1 0 15,12 A3,3 0 1 0 9,12",["sun"]="M7,12 A5,5 0 1 1 17,12 A5,5 0 1 1 7,12 M12,1 V4 M12,20 V23 M1,12 H4 M20,12 H23 M4,4 L6,6 M18,18 L20,20 M4,20 L6,18 M18,6 L20,4",
+ ["ruler"]="M2,16 L16,2 22,8 8,22 Z M7,11 L10,14 M11,7 L14,10 M15,3 L18,6",
+ ["slope"]="M3,19 H22 M3,19 L19,4 M10,19 Q10,16 8,14",
+ ["plumb"]="M4,3 H20 M12,3 V16 M9,16 H15 L12,21 Z",
+ ["finder"]="M3,9 V4 H9 M15,4 H21 V9 M3,15 V20 H9 M15,20 H21 V15",
+ ["point"]="M12,2 V7 M12,17 V22 M2,12 H7 M17,12 H22 M5,12 A7,7 0 1 1 19,12 A7,7 0 1 1 5,12",
+ ["drop"]="M4,16 L14,6 18,10 8,20 3,21 Z M12,5 L19,12 M16,7 L20,3 22,5 18,9",
+ ["palette"]="M12,2 C25,2 25,16 17,15 C10,14 19,22 12,22 A10,10 0 0 1 12,2 Z M6,11 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 M10,7 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0 M15,8 a1,1 0 1 0 2,0 a1,1 0 1 0 -2,0",
+ ["tones"]="M2,6 H22 V18 H2 Z M7,6 V18 M12,6 V18 M17,6 V18 M3,7 V17 M5,7 V17",
+ ["film"]="M2,5 H22 V19 H2 Z M8,5 V19 M16,5 V19",
+ ["topic48"]="M2,18 H22 M6,5 L12,12 18,5 M12,2 V12",
+ ["topic49"]="M2,6 H22 M6,19 L12,12 18,19 M12,22 V12",
+ ["topic50"]="M2,12 Q12,1 22,12 Q12,23 2,12 Z M9,12 A3,3 0 1 1 15,12 A3,3 0 1 1 9,12",
  ["topic14"]="M7,4 H17 V20 H7 Z M9,8 L12,5 15,8 M12,5 V15",
  ["topic15"]="M7,4 H17 V20 H7 Z M9,12 L12,15 15,12 M12,6 V15",
  ["topic16"]="M7,4 H17 V20 H7 Z M10,7 L15,12 10,17 M15,12 H5",
@@ -60,38 +86,58 @@ partial class Studio{
  var p=new System.Windows.Shapes.Path{Data=Geometry.Parse(paths[key]),StrokeThickness=key=="pause"?3:1.55,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round};
  p.SetBinding(System.Windows.Shapes.Shape.StrokeProperty,new System.Windows.Data.Binding("Foreground"){Source=b});
  var c=new Canvas{Width=24,Height=24};c.Children.Add(p);return new Viewbox{Width=size,Height=size,Child=c,HorizontalAlignment=HorizontalAlignment.Center};}
- Button I(string key,string tip,Action a){var b=ToolButton("",tip,a);b.Background=Brushes.Transparent;b.Content=Glyph(b,key);return b;}
- static Border Rule()=>new(){Background=Ink("#505154"),Height=1,Margin=new Thickness(5,12,5,12)};
+ Button I(string key,string tip,Action a){var b=ToolButton("",tip,a);b.Uid=key;if(run!=null)b.Foreground=Brushes.White;else b.Foreground=Surface("#FFFFFF");
+ if(run!=null)b.ToolTipOpening+=(_,_)=>{
+ var label=key switch{"play" or "pause"=>"Пауза","check"=>"Готово","prev"=>"Назад","next"=>"Пропустить","flip"=>"Зеркало","rotate"=>"Повернуть","sound"=>"Звук","full"=>"Полный экран","film"=>"Карусель","overlay"=>"Наложение","folder"=>"Расположение","tag"=>"Теги","heart"=>"Избранное","blur"=>"Размытие","grid"=>"Сетка","levels"=>"Постеризация","ruler"=>"Линейка","drop"=>"Пипетка","palette"=>"Палитра","tones"=>"Шкала тонов","gray"=>"Чёрно-белый","focus"=>"Фокусировка","finder"=>tip.StartsWith("Фокус")?"Фокусировка":"Видоискатель","plus" when tip.StartsWith("Добавить")=>"Добавить время",_=>null};
+ if(label!=null)b.ToolTip=(label=="Добавить время"?$"+{Clock(cfg.ExtraTime)} · ПКМ интервал":key is "ruler" or "drop" or "tones" or "palette" or "finder"?tip:label)+" · "+Pretty(BindingFor(label));};b.Background=Brushes.Transparent;b.Content=Glyph(b,key);return b;}
+ static Border Rule()=>new(){Background=Surface("#505154"),Height=1,Margin=new Thickness(5,12,5,12)};
  int lastGrid=3,lastLevels=3;
  void ToggleImageTool(bool grid){
  if(grid){gridSize=gridSize==0?lastGrid:0;DrawGrid();}else{levels=levels==0?lastLevels:0;Filter();}PaintTools();}
+ string LevelLabel(int n)=>n+(gray?(n==5?" тонов":" тона"):(n==5?" цветов":" цвета"));
+ int[] GridOptions()=>new[]{3,2}.Concat(new[]{5,10,cfg.GridCustom}.Distinct().OrderBy(x=>x)).ToArray();
+ static string MenuState(string name,bool active)=>active?"✓"+name:name;
+ static Button MenuChoice(string label,Action action){
+  bool on=label.StartsWith("✓")||label.EndsWith("✓");
+  var b=Small(label.Trim('✓',' '),action,on);
+  b.HorizontalContentAlignment=HorizontalAlignment.Left;b.Margin=new Thickness(1);b.Padding=new Thickness(11,7,11,7);
+  if(!on){b.Background=Brushes.Transparent;b.MouseEnter+=(_,_)=>b.Background=Surface("#505257");b.MouseLeave+=(_,_)=>b.Background=Brushes.Transparent;}
+  return b;
+ }
+ static Border MenuPanel(UIElement content)=>new(){Child=content,Padding=new Thickness(6),Background=Surface(panel),BorderBrush=Surface("#61646A"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(9)};
  void Menu(Button b,bool grid){
- var menu=new System.Windows.Controls.Primitives.Popup{PlacementTarget=b,Placement=System.Windows.Controls.Primitives.PlacementMode.Left,StaysOpen=false,AllowsTransparency=true};
- var items=Col(T(grid?"Сетка":"Постеризация",14,muted));
- foreach(int v in grid?new[]{3,2,5,10}:new[]{2,3,4,5}){
- string label=grid?v switch{0=>"Без сетки",3=>"Трети",2=>"Пополам",_=>v+" квадратов"}:v switch{0=>"Выкл.",5=>"5 тонов",_=>v+" тона"};
- bool on=v==(grid?lastGrid:lastLevels);var item=B((on?"✓  ":"    ")+label,()=>{menu.IsOpen=false;if(grid){lastGrid=gridSize=v;DrawGrid();}else{lastLevels=levels=v;Filter();}PaintTools();},on);if(!on)item.Background=Brushes.Transparent;item.Margin=new Thickness(1);items.Children.Add(item);}
- menu.Child=new Border{Child=items,Padding=pad,Background=Ink(panel),BorderBrush=Ink("#69696B"),BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(8)};menu.IsOpen=true;}
+  var menu=new System.Windows.Controls.Primitives.Popup{PlacementTarget=b,Placement=grid!=cfg.MirrorRails?System.Windows.Controls.Primitives.PlacementMode.Left:System.Windows.Controls.Primitives.PlacementMode.Right,StaysOpen=false,AllowsTransparency=true};
+  var items=Col(Single(grid?"Сетка":"Постеризация",13,mint));items.MinWidth=148;
+  foreach(int v in grid?GridOptions():new[]{2,3,4,5}){
+   string label=grid?v switch{3=>"Трети",2=>"Пополам",_=>v+((v%100 is >=11 and <=14)?" квадратов":(v%10) switch{1=>" квадрат",2 or 3 or 4=>" квадрата",_=>" квадратов"})}:LevelLabel(v);
+   bool on=v==(grid?lastGrid:lastLevels);
+   items.Children.Add(MenuChoice((on?"✓":"")+label,()=>{menu.IsOpen=false;if(grid){lastGrid=gridSize=v;DrawGrid();}else{lastLevels=levels=v;Filter();}PaintTools();}));
+  }
+  menu.Child=MenuPanel(items);menu.IsOpen=true;
+ }
+ void EffectRow(StackPanel rail,bool grid){
+ var b=I(grid?"grid":"levels",grid?"Сетка":"Постеризация",()=>ToggleImageTool(grid));RailStyle(b);
+ var arrow=ToolButton("⌄",grid?"Вид сетки":"Уровни постеризации",()=>Menu(b,grid));arrow.Width=14;arrow.Margin=new Thickness(0);arrow.Padding=new Thickness(0);arrow.Background=Brushes.Transparent;
+ rail.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Left,Children={b,arrow}});
+ marks.Add((b,()=>grid?gridSize!=0:levels!=0));}
  void Rail(){
  tools=Col();marks.Clear();
  void Tool(string key,string name,Action action,Func<bool> active=null){
- var b=I(key,name,()=>{action();PaintTools();});if(active!=null)marks.Add((b,active));b.HorizontalAlignment=HorizontalAlignment.Left;b.Margin=new Thickness(2);b.Width=31;b.Padding=new Thickness(0);tools.Children.Add(b);}
+ var b=I(key,name,()=>{action();PaintTools();});if(active!=null)marks.Add((b,active));RailStyle(b);tools.Children.Add(b);}
  Tool("flip","Зеркало · H",()=>{fx=!fx;Transform();},()=>fx);Tool("vertical","По вертикали",()=>{fy=!fy;Transform();},()=>fy);Tool("rotate","Повернуть · R",Rotate,()=>angle!=0);
- Tool("gray","Чёрно-белый · B",Gray,()=>gray);var blur=I("blur","Размытие",()=>SetBlur(photo.Effect==null?lastBlur:0));blur.Width=31;blur.Margin=new Thickness(2);blur.Padding=new Thickness(0);var more=ToolButton("⌄","Сила размытия",()=>BlurPopup(blur));more.Width=14;more.Margin=new Thickness(0);more.Padding=new Thickness(0);more.Background=Brushes.Transparent;tools.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Left,Children={blur,more}});marks.Add((blur,()=>photo.Effect!=null));
- foreach(bool grid in new[]{true,false}){
- var b=I(grid?"grid":"levels",grid?"Сетка":"Постеризация",()=>ToggleImageTool(grid));b.Width=31;b.Margin=new Thickness(2);b.Padding=new Thickness(0);
- var arrow=ToolButton("⌄",grid?"Вид сетки":"Количество тонов",()=>Menu(b,grid));arrow.Width=14;arrow.Margin=new Thickness(0);arrow.Padding=new Thickness(0);arrow.Background=Brushes.Transparent;
- tools.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Left,Children={b,arrow}});
- marks.Add((b,()=>grid?gridSize!=0:levels!=0));}
- Tool("plus","Приблизить",()=>{zoom=Math.Min(10,zoom*1.2);Transform();});Tool("minus","Отдалить",()=>{zoom=Math.Max(.15,zoom/1.2);Transform();});Tool("reset","Сброс",Reset);PaintTools();}
+ Tool("plus","Приблизить",()=>{zoom=Math.Min(10,zoom*1.2);Transform();});Tool("minus","Отдалить",()=>{zoom=Math.Max(.15,zoom/1.2);Transform();});
+ tools.Children.Add(Rule());
+  Tool("sun","Яркость и контраст",Effects);Tool("gray","Чёрно-белый · B",Gray,()=>gray);EffectRow(tools,false);
+ var blur=I("blur","Размытие",()=>SetBlur(photo.Effect==null?lastBlur:0));RailStyle(blur);var more=ToolButton("⌄","Сила размытия",()=>BlurPopup(blur));more.Width=14;more.Margin=new Thickness(0);more.Padding=new Thickness(0);more.Background=Brushes.Transparent;tools.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Left,Children={blur,more}});marks.Add((blur,()=>photo.Effect!=null));
+ tools.Children.Add(Rule());Tool("reset","Сброс",Reset);PaintTools();}
  Canvas mesh;
  void DrawGrid(){
  mesh.Children.Clear();if(raw==null||gridSize==0)return;
  double w=frame.ActualWidth,h=frame.ActualHeight;double a=angle%180==0?raw.PixelWidth:raw.PixelHeight,b=angle%180==0?raw.PixelHeight:raw.PixelWidth;
  double k=Math.Min(w/a,h/b)*zoom;if(k<=0)return;a*=k;b*=k;
- double x=(w-a)/2,y=(h-b)/2,s=Math.Max(a,b)/gridSize;
- double sx=gridSize<5?a/gridSize:s,sy=gridSize<5?b/gridSize:s;
- void Line(double x1,double y1,double x2,double y2){mesh.Children.Add(new System.Windows.Shapes.Line{X1=x1,Y1=y1,X2=x2,Y2=y2,Stroke=Ink("#CCFFFFFF"),StrokeThickness=1,Effect=new System.Windows.Media.Effects.DropShadowEffect{ShadowDepth=0,BlurRadius=2,Opacity=.9}});}
+ double x=(w-a)/2+offset.X,y=(h-b)/2+offset.Y,s=Math.Max(a,b)/gridSize;
+ double sx=gridSize<4?a/gridSize:s,sy=gridSize<4?b/gridSize:s;
+ void Line(double x1,double y1,double x2,double y2){mesh.Children.Add(new System.Windows.Shapes.Line{X1=x1,Y1=y1,X2=x2,Y2=y2,Stroke=Ink(cfg.GridColor),Opacity=cfg.GridAlpha/100d,StrokeThickness=cfg.GridWeight/10d,Effect=new System.Windows.Media.Effects.DropShadowEffect{ShadowDepth=0,BlurRadius=2,Opacity=.9}});}
  for(int i=1;i*sx<a-.001;i++)Line(x+i*sx,y,x+i*sx,y+b);
  for(int i=1;i*sy<b-.001;i++)Line(x,y+i*sy,x+a,y+i*sy);}
 }

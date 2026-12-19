@@ -3,7 +3,7 @@ partial class Studio{
  record Guide(Point A,Point B,bool Infinite=false,int Parts=1,bool Locked=false,string Color="#FFDB91",bool Unit=false,double Step=0,Point? Pivot=null);
  class Sketch{
   public List<Guide> Lines=new();
-  public Rect? Crop;
+  public Rect? Crop; public bool CropGrid; public int Variant; public List<(Point pt,bool add)> Seeds=new();
   public Stack<(List<Guide>,Rect?)> Undo=new(),Redo=new();
   public void Remember(){Undo.Push((new(Lines),Crop));Redo.Clear();}
   public void Back(bool redo){
@@ -43,17 +43,17 @@ partial class Studio{
  Rect Bounds()=>new(ScreenPoint(new(0,0)),ScreenPoint(new(1,1)));
  double Length(Guide l)=>(ScreenPoint(l.A)-ScreenPoint(l.B)).Length;
  Guide Selected=>chosen>=0&&chosen<sketch.Lines.Count?sketch.Lines[chosen]:null;
- void SwitchSketch(){
+ void SwitchSketch(){ ClearWand(false);
   FinishDrag();offset=default;chosen=-1;sketch=new();
   if(current!=null&&!drawings.TryGetValue(current,out sketch))drawings[current]=sketch=new();
   guides.Children.Clear();artInfo.Text="";if(priorColor!=null)priorColor.Visibility=Visibility.Collapsed;toneValue=-1;swatch.Visibility=Visibility.Collapsed;DrawScale();
  }
  void UndoDrawing(bool redo){sketch.Back(redo);chosen=-1;PaintPractice();}
- void ClearPractice(){sketch.Remember();sketch.Lines.Clear();sketch.Crop=null;chosen=-1;showLines=showCrop=false;artMode="";frame.Cursor=null;showPalette=showTones=false;DrawScale();RefreshPalette();artInfo.Text="";swatch.Visibility=priorColor.Visibility=Visibility.Collapsed;PaintPractice();PaintTools();}
+ void ClearPractice(){ClearWand(true);sketch.CropGrid=false;sketch.Remember();sketch.Lines.Clear();sketch.Crop=null;chosen=-1;showLines=showCrop=false;artMode="";frame.Cursor=null;showPalette=showTones=false;DrawScale();RefreshPalette();artInfo.Text="";swatch.Visibility=priorColor.Visibility=Visibility.Collapsed;PaintPractice();PaintTools();}
  void SetArt(string key){
   FinishDrag();
   if(key=="ruler")showLines=artMode!=key;
-  if(key=="finder")showCrop=artMode!=key;
+  if(key=="wand"){wandVisible=artMode!=key;RefreshWand();} if(key=="finder")showCrop=artMode!=key;
   artMode=key==artMode?"":key;
   priorColor.Visibility=Visibility.Collapsed;frame.Cursor=artMode==""?null:Cursors.Cross;chosen=-1;artInfo.Text="";swatch.Visibility=Visibility.Collapsed;toneValue=-1;DrawScale();
   PaintPractice();PaintTools();
@@ -106,10 +106,10 @@ partial class Studio{
  void Replace(Guide value){if(Selected==null)return;sketch.Remember();sketch.Lines[chosen]=value;PaintPractice();}
  void DeleteLine(){if(Selected==null)return;sketch.Remember();sketch.Lines.RemoveAt(chosen);chosen=-1;PaintPractice();}
  void ArtMenu(Point p){
-  if(artMode=="drop"){MenuAt(frame,((cfg.SampleSize==1?"✓":"")+"1 пиксель",()=>cfg.SampleSize=1),((cfg.SampleSize==3?"✓":"")+"3 × 3",()=>cfg.SampleSize=3),((cfg.SampleSize==5?"✓":"")+"5 × 5",()=>cfg.SampleSize=5));return;}
+  if(artMode=="wand"){WandMenu();return;} if(artMode=="drop"){MenuAt(frame,((cfg.SampleSize==1?"✓":"")+"1 пиксель",()=>cfg.SampleSize=1),((cfg.SampleSize==3?"✓":"")+"3 × 3",()=>cfg.SampleSize=3),((cfg.SampleSize==5?"✓":"")+"5 × 5",()=>cfg.SampleSize=5));return;}
   if(artMode=="finder"){
    void Ratio(double r){cropAspect=r;if(sketch.Crop is Rect c&&r>0){sketch.Remember();var box=new Rect(ScreenPoint(c.TopLeft),ScreenPoint(c.BottomRight));double w=Math.Min(box.Width,box.Height*r);sketch.Crop=new Rect(Norm(box.TopLeft),Norm(box.TopLeft+new Vector(w,w/r)));PaintPractice();}}
-   MenuAt(frame,("Вписать рамку в окно",FitCrop),("Вернуть масштаб",()=>{offset=default;zoom=1;Transform();}),(MenuState("Свободно",cropAspect==0),()=>Ratio(0)),(MenuState("1 : 1",cropAspect==1),()=>Ratio(1)),(MenuState("3 : 4",cropAspect==.75),()=>Ratio(.75)),(MenuState("4 : 5",cropAspect==.8),()=>Ratio(.8)),(MenuState("2 : 3",cropAspect==2d/3),()=>Ratio(2d/3)),(MenuState("16 : 9",cropAspect==16d/9),()=>Ratio(16d/9)),("Затемнение · "+cfg.Shade+"%",()=>{cfg.Shade=cfg.Shade>=90?30:cfg.Shade+15;PaintPractice();}),("Сбросить рамку",()=>{sketch.Remember();sketch.Crop=null;PaintPractice();}));return;
+   MenuAt(frame,(MenuState("Сетка внутри рамки",sketch.CropGrid),()=>{sketch.CropGrid=!sketch.CropGrid;if(sketch.CropGrid&&gridSize==0)gridSize=lastGrid;DrawGrid();PaintTools();}),("Вписать рамку в окно",FitCrop),("Вернуть масштаб",()=>{offset=default;zoom=1;Transform();}),(MenuState("Свободно",cropAspect==0),()=>Ratio(0)),(MenuState("1 : 1",cropAspect==1),()=>Ratio(1)),(MenuState("3 : 4",cropAspect==.75),()=>Ratio(.75)),(MenuState("4 : 5",cropAspect==.8),()=>Ratio(.8)),(MenuState("2 : 3",cropAspect==2d/3),()=>Ratio(2d/3)),(MenuState("16 : 9",cropAspect==16d/9),()=>Ratio(16d/9)),("Затемнение · "+cfg.Shade+"%",()=>{cfg.Shade=cfg.Shade>=90?30:cfg.Shade+15;PaintPractice();}),("Сбросить рамку",()=>{sketch.Remember();sketch.Crop=null;PaintPractice();}));return;
   }
   chosen=Hit(p,out _);PaintPractice();var l=Selected;
   var items=new List<(string,Action)>();
@@ -165,7 +165,7 @@ partial class Studio{
  void BeginMeasure(object sender,MouseButtonEventArgs e){
   if(artMode==""||loading||raw==null||photo.Source==null||original)return;
   var p=e.GetPosition(frame);var bounds=Bounds();if(!bounds.Contains(p))return;e.Handled=true;
-  if(artMode=="drop"){Sample(Norm(p));return;}
+  if(artMode=="wand"){sketch.Variant=0;sketch.Seeds.Add((Norm(p),!Keyboard.Modifiers.HasFlag(ModifierKeys.Alt)));wandVisible=true;RefreshWand();return;} if(artMode=="drop"){Sample(Norm(p));return;}
   down=p;sketch.Remember();dragging=frame.CaptureMouse();handle=0;
   if(artMode=="finder"){
    if(e.ClickCount==2){sketch.Crop=null;offset=default;zoom=1;Transform();FinishDrag();return;}
@@ -257,7 +257,7 @@ partial class Studio{
   for(int k=1;k<=1500&&k*step<length-.001;k++)yield return k*step;
  }
  static Point AngleEnd(Point a,Point b)=>Math.Abs(b.X-a.X)>=Math.Abs(b.Y-a.Y)?new Point(b.X,a.Y):new Point(a.X,b.Y);
- void PaintPractice(){
+ void PaintPractice(){ if(sketch.CropGrid)DrawGrid();
   guides.Children.Clear();if(original||photo.Source==null||raw==null)return;
   var bounds=Bounds();guides.Clip=new RectangleGeometry(bounds);
   void Dot(Point p,double size,Brush ink){var shape=new Ellipse{Width=size,Height=size,Fill=ink,Stroke=Brushes.Black,StrokeThickness=1};Canvas.SetLeft(shape,p.X-size/2);Canvas.SetTop(shape,p.Y-size/2);guides.Children.Add(shape);}

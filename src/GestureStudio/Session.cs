@@ -30,7 +30,7 @@ partial class Studio{
  }catch(Exception e){Info(e.Message);}
  }
  void View(){
- var root=new DockPanel();stage=new Grid{ClipToBounds=true,Background=Brushes.Transparent};photo=new Image{Stretch=Stretch.Uniform,RenderTransformOrigin=new Point(.5,.5)};RenderOptions.SetBitmapScalingMode(photo,BitmapScalingMode.HighQuality);frame=new Grid();frame.Children.Add(photo);stage.Children.Add(frame);MakeStrip();mesh=new Canvas{IsHitTestVisible=false};frame.Children.Add(mesh);frame.SizeChanged+=(_,_)=>DrawGrid();
+ var root=new DockPanel();stage=new Grid{ClipToBounds=true,Background=Brushes.Transparent};photo=new Image{Stretch=Stretch.Uniform,RenderTransformOrigin=new Point(.5,.5)};RenderOptions.SetBitmapScalingMode(photo,BitmapScalingMode.HighQuality);frame=new Grid();frame.Children.Add(photo);InitWand();stage.Children.Add(frame);MakeStrip();mesh=new Canvas{IsHitTestVisible=false};frame.Children.Add(mesh);frame.SizeChanged+=(_,_)=>DrawGrid();
  message=T("",22);message.Foreground=Brushes.White;message.Background=Ink("#CC1A1D23");message.Padding=new Thickness(16);message.HorizontalAlignment=HorizontalAlignment.Center;stage.Children.Add(message);
  timer=T("",30);timer.FontFamily=new FontFamily("Consolas");timer.HorizontalAlignment=HorizontalAlignment.Center;
 progress=T("",14);progress.Foreground=Brushes.White;pauseBtn=I("pause","Пауза · Пробел",Pause);sound=I("sound","Звук",Sound);heart=I("heart","Избранное",Star);
@@ -118,7 +118,7 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  foreach(var path in pool.TakeLast(2))if(!ahead.ContainsKey(path))ahead[path]=Fetch(path);
  try{
  var b=await task.WaitAsync(TimeSpan.FromSeconds(25));if(id!=version)return;
- processed=raw=b;angle=0;PaintTools();zoom=1;Transform();frame.Visibility=run.Phase==3&&back==0?Visibility.Hidden:Visibility.Visible;photo.Source=b;Filter();RefreshPalette();
+ processed=raw=b;angle=0;PaintTools();zoom=1;Transform();frame.Visibility=run.Phase==3&&back==0?Visibility.Hidden:Visibility.Visible;photo.Source=b;RefreshWand();Filter();RefreshPalette();
  await Dispatcher.Yield(DispatcherPriority.Background);if(id!=version)return;loading=false;warning=false;watch.Restart();Tick();
  }catch(Exception e){if(id!=version)return;loading=false;
  if((e is NotSupportedException or FileFormatException)&&back==0&&run.Phase!=3){await Task.Delay(60);if(id==version)Advance(false);return;}

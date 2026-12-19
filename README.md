@@ -39,3 +39,14 @@
 
 Исходники и тесты хранятся в репозитории. Готовые большие ZIP-файлы удобно размещать в GitHub Releases. Личные данные, локальные индексы, отпечатки и фото в Git не включаются.
 
+
+## MobileSAM перед первой сборкой
+
+В src/GestureStudio/Models положите следующие файлы (в готовом ZIP всё уже есть):
+
+- [mobile-sam-encoder.onnx](https://huggingface.co/comet3d/mobile-sam-onnx/resolve/main/mobile-sam-encoder.onnx) и [mobile-sam-decoder.onnx](https://huggingface.co/comet3d/mobile-sam-onnx/resolve/main/mobile-sam-decoder.onnx) из экспорта Comet3D. Сверьте SHA-256 по карточке модели.
+- Из [Microsoft.ML.OnnxRuntime 1.20.1](https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime/1.20.1) извлеките обе DLL из runtimes/win-x64/native, LICENSE и ThirdPartyNotices.txt прямо в Models.
+- Из [Microsoft.ML.OnnxRuntime.Managed 1.20.1](https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.Managed/1.20.1) извлеките lib/net8.0/Microsoft.ML.OnnxRuntime.dll прямо в Models. Пакеты nupkg открываются как ZIP.
+- Сохраните [лицензию MobileSAM](https://github.com/ChaoningZhang/MobileSAM/blob/master/LICENSE) как MobileSAM-LICENSE.txt с указанием авторов Zhang et al. и [экспорта Comet3D](https://huggingface.co/comet3d/mobile-sam-onnx).
+
+В сессии палочка находится под постеризацией. ЛКМ добавляет точку объекта, Alt+ЛКМ указывает фон, ПКМ открывает режимы и выбор другой маски. Обработка на CPU локальная.

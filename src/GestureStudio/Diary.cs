@@ -109,7 +109,39 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  if(s.mesh.Children.Count!=2||Math.Abs(vline.X1-s.frame.ActualWidth/2)>.01||Math.Abs(hline.Y1-s.frame.ActualHeight/2)>.01)throw new Exception("cross");
  s.gridSize=3;s.DrawGrid();if(s.mesh.Children.Count!=4)throw new Exception("thirds");
  s.gridSize=5;s.zoom=1.5;s.Rotate();s.frame.UpdateLayout();s.DrawGrid();if(s.mesh.Children.Count!=6)throw new Exception("square5");
- s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new Exception("grid toggle off");s.ToggleImageTool(true);if(s.gridSize!=10)throw new Exception("grid toggle on");s.DrawGrid();if(s.mesh.Children.Count!=13)throw new Exception("square10");s.Reset();
+  var scene=new int[400*600];var truth=new bool[scene.Length];
+ for(int i=0;i<scene.Length;i++){
+  int x=i%400,y=i/400;int v=154+y/8+x/32;
+  bool body=y>=80&&y<300&&Math.Abs(x-200)<62||y>=300&&y<540&&Math.Abs(Math.Abs(x-200)-42)<20||y>=110&&y<135&&x>30&&x<370;
+  truth[i]=body;
+  scene[i]=unchecked((int)0xff000000)|(body?(y>=240&&y<310?0xeeeeef:0xbf8874):v*65793+8);
+ }
+ var study=BitmapSource.Create(400,600,96,96,PixelFormats.Bgra32,null,scene,1600);
+ var segmented=Segment(study,new[]{(new Point(.5,.3),true)},1);
+ segmented.CopyPixels(scene,1600,0);
+ int missed=0,extra=0;
+ for(int i=0;i<scene.Length;i++){if(truth[i]&&scene[i]==0)missed++;if(!truth[i]&&scene[i]!=0)extra++;}
+ File.WriteAllText("mask-test.txt",$"missed {missed}, extra {extra}, target {truth.Count(x=>x)}");
+ if(scene[120*400+200]==0||scene[0]!=0)throw new Exception("SAM point");
+ var firstLogits=cachedLogits;
+ for(int v=1;v<=2;v++)Segment(study,new[]{(new Point(.5,.3),true)},1,v);
+ if(firstLogits!=cachedLogits||lastVariant!=2)throw new Exception("SAM variants");
+ var saved=embedding;
+ var clicks=new[]{(new Point(.5,.3),true),(new Point(.5,.7),false),(new Point(.4,.7),true)};
+ for(int m=0;m<4;m++){
+  Segment(study,clicks,m).CopyPixels(scene,1600,0);
+  if(saved!=embedding||scene.Distinct().Count()<2||m>=2&&scene[420*400+200]==scene[420*400+160])throw new Exception("SAM correction "+m);
+ }
+ if(File.Exists("sam-sample.jpg")){
+  var refPhoto=Data.Decode("sam-sample.jpg",900);
+  var output=Segment(refPhoto,new[]{(new Point(.45,.44),true)},2);
+  var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(output));using var fs=File.Create("sam-output.png");png.Save(fs);
+ }
+ s.showCrop=s.sketch.CropGrid=true;s.sketch.Crop=new Rect(.1,.2,.6,.5);s.gridSize=3;s.DrawGrid();
+ var area=new Rect(s.ScreenPoint(s.sketch.Crop.Value.TopLeft),s.ScreenPoint(s.sketch.Crop.Value.BottomRight));area.Inflate(.01,.01);
+ if(s.mesh.Children.Count!=4||s.mesh.Children.Cast<System.Windows.Shapes.Line>().Any(l=>!area.Contains(l.X1,l.Y1)||!area.Contains(l.X2,l.Y2)))throw new Exception("crop grid");
+ s.showCrop=s.sketch.CropGrid=false;s.sketch.Crop=null;s.gridSize=5;s.DrawGrid();
+s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new Exception("grid toggle off");s.ToggleImageTool(true);if(s.gridSize!=10)throw new Exception("grid toggle on");s.DrawGrid();if(s.mesh.Children.Count!=13)throw new Exception("square10");s.Reset();
  s.opacityBar.Value=0;if(s.shell.Opacity!=0)throw new Exception("zero");s.Overlay();if(s.shell.Opacity!=1)throw new Exception("recover");s.cfg.Overlay=.55;new System.Windows.Interop.WindowInteropHelper(s).EnsureHandle();s.Overlay();Render("overlay.png");
  var under=new Window{WindowStyle=WindowStyle.None,Background=Brushes.Red,Content=new Border{Background=Brushes.Red},Width=660,Height=820,Top=-26000,Left=-26000,ShowInTaskbar=false,ShowActivated=false};
  s.Width=660;s.Height=820;s.Left=-26000;s.Top=-26000;s.WindowStartupLocation=WindowStartupLocation.Manual;s.ShowInTaskbar=false;s.ShowActivated=false;
@@ -128,6 +160,10 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  s.Home();Render("filter.png");s.Start(false);Wait();if(s.current!=path+"a.jpg")throw new Exception("filtered session");s.Advance(true);s.Home();s.mode.SelectedIndex=0;s.rests.Text="0,60";s.Receive(new[]{path,path+"a.jpg",path});Wait();if(s.pool.Count!=1||s.run.Total!=2)throw new Exception("direct");s.ToggleStrip();Render("strip.png");var next=s.pool.Single();s.QueueNext(next);s.Advance(true);Wait();if(s.current!=next)throw new Exception("queue");s.Advance(true);File.WriteAllText("result.txt","PASS "+root);
  }catch(Exception e){File.WriteAllText("result.txt",e.ToString());Environment.ExitCode=1;}}
 }
+
+
+
+
 
 
 

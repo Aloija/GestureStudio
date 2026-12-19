@@ -68,6 +68,7 @@ partial class Studio{
  ["vertical"]="M2,12 H22 M5,8 L12,2 19,8 Z M5,16 L12,22 19,16 Z",
  ["gray"]="M2,12 A10,10 0 1 1 22,12 A10,10 0 1 1 2,12 M12,2 V22 M15,4 V20 M18,6 V18 M20,8 V16",
  ["blur"]="M12,2 C10,6 5,11 5,15 A7,7 0 0 0 19,15 C19,11 14,6 12,2Z",
+ ["wand"]="M2,19 L15,6 L18,9 L5,22 Z M12,9 L15,12 M6,2 V8 M3,5 H9 M20,1 V5 M18,3 H22 M19,14 V20 M16,17 H22",
  ["grid"]="M2,2 H22 V22 H2 Z M12,2 V22 M2,12 H22",
  ["levels"]="M2,21 V15 H8 V10 H14 V4 H21 V21Z",
  ["rotate"]="M21,9 A9,9 0 1 0 20,17 M21,3 V9 H15",
@@ -132,6 +133,7 @@ partial class Studio{
  Tool("plus","Приблизить",()=>{zoom=Math.Min(10,zoom*1.2);Transform();});Tool("minus","Отдалить",()=>{zoom=Math.Max(.15,zoom/1.2);Transform();});
  tools.Children.Add(Rule());
   Tool("sun","Яркость и контраст",Effects);Tool("gray","Чёрно-белый · B",Gray,()=>gray);EffectRow(tools,false);
+ Tool("wand","Силуэт · ЛКМ добавить · Alt+ЛКМ исключить · ПКМ варианты",()=>SetArt("wand"),()=>artMode=="wand"||wandVisible&&sketch.Seeds.Count>0);
  var blur=I("blur","Размытие",()=>SetBlur(photo.Effect==null?lastBlur:0));RailStyle(blur);var more=ToolButton("⌄","Сила размытия",()=>BlurPopup(blur));more.Width=14;more.Margin=new Thickness(0);more.Padding=new Thickness(0);more.Background=Brushes.Transparent;tools.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Left,Children={blur,more}});marks.Add((blur,()=>photo.Effect!=null));
  tools.Children.Add(Rule());Tool("reset","Сброс",Reset);PaintTools();}
  Canvas mesh;
@@ -140,8 +142,14 @@ partial class Studio{
  double w=frame.ActualWidth,h=frame.ActualHeight;double a=angle%180==0?raw.PixelWidth:raw.PixelHeight,b=angle%180==0?raw.PixelHeight:raw.PixelWidth;
  double k=Math.Min(w/a,h/b)*zoom;if(k<=0)return;a*=k;b*=k;
  double x=(w-a)/2+offset.X,y=(h-b)/2+offset.Y,s=Math.Max(a,b)/gridSize;
+ if(sketch?.CropGrid==true&&showCrop&&sketch.Crop is Rect crop){
+ var box=new Rect(ScreenPoint(crop.TopLeft),ScreenPoint(crop.BottomRight));
+ x=box.X;y=box.Y;a=box.Width;b=box.Height;s=Math.Max(a,b)/gridSize;
+ }
+ if(a<=0||b<=0)return;
  double sx=gridSize<4?a/gridSize:s,sy=gridSize<4?b/gridSize:s;
  void Line(double x1,double y1,double x2,double y2){mesh.Children.Add(new System.Windows.Shapes.Line{X1=x1,Y1=y1,X2=x2,Y2=y2,Stroke=Ink(cfg.GridColor),Opacity=cfg.GridAlpha/100d,StrokeThickness=cfg.GridWeight/10d,Effect=new System.Windows.Media.Effects.DropShadowEffect{ShadowDepth=0,BlurRadius=2,Opacity=.9}});}
  for(int i=1;i*sx<a-.001;i++)Line(x+i*sx,y,x+i*sx,y+b);
  for(int i=1;i*sy<b-.001;i++)Line(x,y+i*sy,x+a,y+i*sy);}
 }
+

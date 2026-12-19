@@ -9,7 +9,7 @@ try {
     $dist = Join-Path $PSScriptRoot 'dist'
     $publish = Join-Path $dist 'win-x64'
     New-Item -ItemType Directory -Force $publish | Out-Null
-    dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:PublishTrimmed=false -o $publish
+    dotnet publish -p:UseSharedCompilation=false $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:PublishTrimmed=false -o $publish
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
     $exe = Join-Path $publish 'GestureStudio.exe'
     if ($Test) {
@@ -29,7 +29,12 @@ try {
         if (!$status.StartsWith('Visible=True Loaded=True Busy=0')) { throw 'Startup did not finish.' }
     }
     $archive = Join-Path $dist "GestureStudio-$version-win-x64.zip"
-    Compress-Archive -LiteralPath $exe -DestinationPath $archive -Force -CompressionLevel NoCompression
+    $files = @($exe, "$publish\onnxruntime.dll", "$publish\onnxruntime_providers_shared.dll")
+    foreach ($notice in @('LICENSE','ThirdPartyNotices.txt','MobileSAM-LICENSE.txt')) {
+        Copy-Item "$PSScriptRoot\src\GestureStudio\Models\$notice" "$publish\$notice" -Force
+        $files += "$publish\$notice"
+    }
+    Compress-Archive -LiteralPath $files -DestinationPath $archive -Force -CompressionLevel NoCompression
     Write-Host "Built $archive"
 } finally { Pop-Location }
 

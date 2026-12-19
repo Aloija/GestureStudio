@@ -17,7 +17,7 @@ partial class Studio{
   if(original==show||run==null)return;original=show;
   if(show){heldBlur=photo.Effect;photo.Effect=null;}else photo.Effect=heldBlur;
   guides.Visibility=mesh.Visibility=show?Visibility.Hidden:Visibility.Visible;
-  photo.Source=show?raw:processed??raw;if(!show)PaintPractice();
+  wandLayer.Visibility=show?Visibility.Hidden:Visibility.Visible;photo.Source=show?raw:processed??raw;if(!show)PaintPractice();
  }
  void RememberEffects(){cfg.LastAlpha=opacityBar.Value;cfg.LastPin=Topmost;cfg.LastPalette=showPalette;cfg.LastTones=showTones;if(!cfg.KeepEffects)return;cfg.LastGrid=gridSize;cfg.LastLevels=levels;cfg.LastGray=gray;cfg.LastBlur=((original?heldBlur:photo.Effect) as System.Windows.Media.Effects.BlurEffect)?.Radius??0;}
  void AddTime(){if(!loading&&(!run.Free||run.Phase==3)&&back==0){run.Extra+=cfg.ExtraTime;warning=false;Tick();Checkpoint();}}

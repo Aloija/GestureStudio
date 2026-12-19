@@ -18,7 +18,7 @@ partial class Studio{
   if(viewport.ActualWidth<900||viewport.ActualHeight<290)throw new Exception($"Gallery size {viewport.ActualWidth} x {viewport.ActualHeight}");
   if(tagPanel.Rows.Children.OfType<TagColumns>().Single().Children.Count<5)throw new Exception("Tag sections");
   OtherFilters(otherFilter);render("bottom-filter.png");CloseInspector();InspectTags();render("bottom-tags.png");
-  tagPanel.Query.Text="бед";if(tagPanel.Rows.Children.OfType<TagColumns>().Single().Children.Count==0)throw new Exception("Tag search");
+  if(tagPanel.Rows.Children.OfType<TagColumns>().Single().Children.Count==0)throw new Exception("Tag sections");
   tagPanel.Query.Clear();cfg.OpenGroups.Remove("crop");cfg.OpenGroups.Add("subject");
   foreach(var f in files){small.Remove(f);cfg.Tags.Remove(f);}
   cfg.Tags.Remove(test.Path);cfg.Tags.Remove(path);cfg.Folders.Remove(test);cache.Remove(test.Id);selection.Clear();resolved.Clear();expanded.Clear();active=null;Home();

@@ -64,3 +64,7 @@
 В группе «Ракурс» можно одновременно отметить направление, положение камеры и сокращение. Например, выберите «Сбоку», «Сверху» и «Сильный ракурс / сокращение». Условие «Есть тег» у этой группы учитывает любой из этих признаков.
 
 Разметка в сессии остаётся открытой при переключении окон. «Сохранить» применяет изменения, а крестик или Esc отменяет их.
+
+## Library update
+
+The library toolbar includes keyword-based auto-tagging. It computes a proposal without reading photo pixels, preserves existing effective tags, asks twice before applying, backs up the settings and allows undo. Delete over a library folder removes its reference from the library, and Delete over a photo excludes it from practice; originals are not deleted. Group presence filters are in the group menu, while tag chips cycle include, exclude, clear. Infinite guides rotate around their original anchor and display subdivisions only when a reference unit is defined.

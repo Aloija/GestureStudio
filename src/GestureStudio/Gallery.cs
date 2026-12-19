@@ -47,8 +47,9 @@ partial class Studio{
  void OtherFilters(Button owner){
   if(filtering){CloseInspector();return;}
   filtering=true;brushMode=false;folderTargets=null;Highlights(false);
-  var content=new DockPanel();var close=Small("×",CloseInspector);close.ToolTip="Закрыть фильтры";close.VerticalAlignment=VerticalAlignment.Top;
-  Put(content,close,Dock.Right);content.Children.Add(SlimScroll(TagFilter(true)));OpenShelf(content);
+  var content=new DockPanel();var side=Col();side.Width=160;side.Margin=new Thickness(0,0,10,0);
+  var head=new DockPanel();var close=Small("×",CloseInspector);close.ToolTip="Закрыть фильтры";Put(head,close,Dock.Right);head.Children.Add(T("Фильтры",16,mint));side.Children.Add(head);
+  Put(content,side,Dock.Left);content.Children.Add(SlimScroll(TagFilter(true,side)));OpenShelf(content);
  }
 
  HashSet<string> selection=new(CI);List<string> results=new();
@@ -115,7 +116,7 @@ var help=Small("?",()=>Info("Клик — выбор · Протянуть — �
  if(collection>0)all=collection==1?cfg.Star:cfg.Block;
  else if(active==null||cfg.HideOffline&&offline.Contains(active.Root.Path))all=new();
  else if(!includeChildren||active.Children.Count==0)all=active.Files;
- else{all=new(active.Count);active.Collect(all);}
+ else{all=new(active.Count);active.Collect(all);} if(collection==0&&cfg.Block.Count>0){var blocked=cfg.Block.ToHashSet(CI);all=all.Where(f=>!blocked.Contains(f)).ToList();}
  bool filtered=untagged||(wanted|omit|required|missing)!=0;if(q==""&&!filtered)results=all;
  else{
  var matches=new Dictionary<Mask,bool>();results=new();
@@ -129,6 +130,12 @@ var help=Small("?",()=>Info("Клик — выбор · Протянуть — �
  if(sorting!=0){var keys=new Dictionary<Mask,string>();string Key(string f){Mask m=Effective(f);if(!keys.TryGetValue(m,out var k))keys[m]=k=sorting==2?(m==0?"0":"1"):Summary(m);return k;}results=results.OrderBy(Key).ToList();}
  if(selection.Count>0)selection.IntersectWith(results);DrawGallery();}
  void LibraryKeys(KeyEventArgs e){
+ if(e.Key==Key.Delete&&collection==0&&Keyboard.FocusedElement is not TextBox){
+  var dir=drawn.FirstOrDefault(x=>x.Value.box.IsMouseOver).Key;
+  if(dir!=null){RemoveBranches(MenuTargets(dir));e.Handled=true;return;}
+  var hit=visible.FirstOrDefault(x=>x.Value.tile.IsMouseOver).Key;
+  if(hit!=null){var files=selection.Contains(hit)?selection.ToArray():new[]{hit};ExcludeFromLibrary(files);e.Handled=true;return;}
+ }
  if(e.Key==Key.Escape){if(inspector.Visibility==Visibility.Visible)CloseInspector();else{Save();Home();}e.Handled=true;return;}
  if(Keyboard.FocusedElement is TextBox)return;if(SlotKey(e,false))return;if(e.Key==Key.Y&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control)){HistoryStep(true);e.Handled=true;return;}
  if(e.Key==Key.Z&&Keyboard.Modifiers.HasFlag(ModifierKeys.Control))UndoBatch();

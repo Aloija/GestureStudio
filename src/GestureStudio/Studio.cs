@@ -77,13 +77,13 @@ partial class Studio:Window{
  var start=startButton=B("Начать   ▷",()=>Start(false),true);
  var resume=B("Продолжить сохранённую",()=>Start(true));if(!File.Exists(Data.FileOf("run")))resume.Visibility=Visibility.Collapsed;else try{var saved=Data.Read<Run>("run");resume.Content=$"Продолжить · готово {saved.Done} · на паузе";}catch{resume.Visibility=Visibility.Collapsed;}
 var nav=Navigation(0);
-var title=T("Новая практика",27);title.FontWeight=FontWeights.SemiBold;var headline=new DockPanel{Margin=new Thickness(0,0,0,14)};Put(headline,PracticeMenu(),Dock.Right);headline.Children.Add(title);
+var headline=new DockPanel{Margin=new Thickness(0,0,0,8)};Put(headline,PracticeMenu(),Dock.Right);
  var tags=TagFilter();tags.Visibility=Visibility.Collapsed;
  Button Drop(string key,Func<string> label,StackPanel child){
  var b=B("",()=>{if(child==null){Manage();return;}child.Visibility=Visibility.Visible;var pop=new System.Windows.Controls.Primitives.Popup{PlacementTarget=(Button)child.Tag,Placement=System.Windows.Controls.Primitives.PlacementMode.Bottom,StaysOpen=false,AllowsTransparency=true};var scroll=SlimScroll(child);scroll.Width=470;scroll.MaxHeight=Math.Max(230,Math.Min(530,ActualHeight-130));pop.Child=Card(scroll);pop.Closed+=(_,_)=>{scroll.Content=null;child.Visibility=Visibility.Collapsed;};pop.IsOpen=true;});
  var name=T(label(),14);var line=new DockPanel{Width=208};line.Children.Add(Glyph(b,key));var arrow=T("⌄",17);DockPanel.SetDock(arrow,Dock.Right);line.Children.Add(arrow);line.Children.Add(name);b.Content=line;
  name.TextTrimming=TextTrimming.CharacterEllipsis;name.TextWrapping=TextWrapping.NoWrap;name.ToolTip=label();if(key=="folder")sourceCount=name;else{filterLabel=name;child.Tag=b;TagTextFilter();}b.Height=46;return b;}
- var sources=Drop("folder",()=>"Папки   ·   "+ChosenCount()+" выбрано",null);
+ var sources=Drop("folder",()=>"Библиотека   ·   "+ChosenCount()+" выбрано",null);
  var filter=Drop("tag",FilterName,tags);
  var tab=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Margin=new Thickness(1,10,1,0)};
  var keys=new[]{"clock","free","blocks","memory"};var labels=new[]{"Таймер","Свободно","Блоки","Память"};
@@ -94,7 +94,7 @@ var title=T("Новая практика",27);title.FontWeight=FontWeights.SemiB
  var opts=Row(pause,C("Без повторов",cfg.Exclude,v=>{cfg.Exclude=v;CountMatches();}),C("Избранное",cfg.Favorites,v=>{cfg.Favorites=v;CountMatches();}));opts.HorizontalAlignment=HorizontalAlignment.Center;
 summary=T("",15,mint);summary.Visibility=Visibility.Collapsed;
 var pair=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Children={WithPresets(sources,true),WithPresets(filter,false)}};
-var foot=new DockPanel{Margin=new Thickness(0,12,0,0)};start.Width=184;Put(foot,start,Dock.Right);matches=T("",13,muted);foot.Children.Add(Col(estimate,matches));
+start.Width=240;start.HorizontalAlignment=HorizontalAlignment.Center;matches=T("",13,muted);estimate.HorizontalAlignment=matches.HorizontalAlignment=HorizontalAlignment.Center;var foot=Col(estimate,matches,start);foot.Margin=new Thickness(0,8,0,0);
 var main=Col(headline,summary,pair,IndexMeter(),tab,Rule(),regular,num,custom,memory,opts,Rule(),foot,resume);main.Width=614;main.Margin=new Thickness(12);
  var sc=FitPage(main);var dock=new DockPanel();DockPanel.SetDock(nav,Dock.Top);dock.Children.Add(nav);dock.Children.Add(sc);Page(dock);Refresh();
 

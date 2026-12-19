@@ -9,7 +9,7 @@ partial class Studio{
    b.Content=new StackPanel{Orientation=Orientation.Horizontal,Children={Glyph(b,icon,18),label}};
    b.Background=id==active?Surface("#37393E"):Brushes.Transparent;b.Foreground=id==active?accentText:Surface("#EEEFF1");bar.Children.Add(b);
   }
-  Link(0,"clock","Практика",Home);Link(1,"folder","Папки",Manage);Link(2,"book","Дневник",()=>Diary());
+  Link(0,"clock","Практика",Home);Link(1,"folder","Библиотека",Manage);Link(2,"book","Дневник",()=>Diary());
   Link(3,"heart","Избранное",()=>Lists());Link(4,"exclude","Исключённые",()=>Lists(true));Link(5,"gear","Настройки",Options);
   var host=new Border{Child=FitPage(bar),BorderBrush=Surface("#37383C"),BorderThickness=new Thickness(0,0,0,1),Margin=new Thickness(0,0,0,10)};
   bar.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));var needed=bar.DesiredSize.Width+12;
@@ -42,7 +42,7 @@ partial class Studio{
     if(cfg.PracticePresets.ContainsKey(k)&&MessageBox.Show(this,"Заменить «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
     Capture();cfg.PracticePresets[k]=SnapshotPractice();Save();name.Clear();Paint();
    },true);
-   Paint();popup.Child=Card(T("Папки, фильтры и параметры занятия",14,muted),Row(name,save),scroll);popup.IsOpen=true;
+   Paint();popup.Child=Card(T("Библиотека, фильтры и параметры занятия",14,muted),Row(name,save),scroll);popup.IsOpen=true;
   }
   menu=B("Мои пресеты  ⌄",Open);return menu;
  }

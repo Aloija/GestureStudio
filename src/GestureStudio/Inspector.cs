@@ -3,13 +3,13 @@ partial class Studio{
  FrameworkElement Inspect(FrameworkElement gallery){
  var grid=new Grid();grid.RowDefinitions.Add(new(){MinHeight=165});shelfRow=new(){Height=new GridLength(0)};grid.RowDefinitions.Add(shelfRow);grid.Children.Add(gallery);
  editor=Col();tagPanel=new(){Wide=true};
- tagLayout=new DockPanel();var controls=SlimScroll(Col(editor,tagPanel.Build(PaintInspector)));controls.Width=246;controls.Margin=new Thickness(0,0,10,0);
+ tagLayout=new DockPanel();tagPanel.Query=Box("");var controls=SlimScroll(editor);controls.Width=160;controls.Margin=new Thickness(0,0,10,0);
  Put(tagLayout,controls,Dock.Left);tagLayout.Children.Add(SlimScroll(tagPanel.Rows));
  inspector=new Border{Child=tagLayout,Padding=new Thickness(9,8,6,6),Background=Surface("#2D2E31"),Margin=new Thickness(10,5,10,7),CornerRadius=new CornerRadius(8),Visibility=Visibility.Collapsed};
  grip=new GridSplitter{Height=5,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Top,Background=Surface("#494A4C"),Visibility=Visibility.Collapsed,ResizeDirection=GridResizeDirection.Rows,ResizeBehavior=GridResizeBehavior.PreviousAndCurrent,Margin=new Thickness(10,0,10,0)};
  grip.DragCompleted+=(_,_)=>{cfg.InspectorHeight=shelfRow.ActualHeight;Save();};
  foreach(var t in new FrameworkElement[]{inspector,grip}){Grid.SetRow(t,1);grid.Children.Add(t);}
- grid.SizeChanged+=(_,_)=>{shelfRow.MaxHeight=Math.Max(135,grid.ActualHeight-240);controls.Width=Math.Clamp(grid.ActualWidth*.25,185,252);};
+ grid.SizeChanged+=(_,_)=>{shelfRow.MaxHeight=Math.Max(135,grid.ActualHeight-240);controls.Width=Math.Clamp(grid.ActualWidth*.17,132,180);};
  filtering=false;brushMode=false;folderTargets=null;stampedPath=stampStatus=null;return grid;}
  void OpenShelf(UIElement content){
   inspector.Child=content;shelfRow.MinHeight=135;shelfRow.Height=new GridLength(Math.Max(135,cfg.InspectorHeight));

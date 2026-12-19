@@ -34,6 +34,12 @@ partial class Studio{
  ("Открыть расположение",dirs.Length==1?()=>System.Diagnostics.Process.Start("explorer.exe","\""+n.Path+"\""):null),
  ("Сменить путь папки",dirs.Length==1?()=>MoveLocation(n.Path):null),
  ("Настройки источника…",dirs.Length==1?()=>{RootOptions(n.Root);}:null));}
+ void ExcludeFromLibrary(string[] files){
+ if(files.Length==0)return;
+ if(MessageBox.Show($"Исключить из практики {files.Length:N0} фото?\nФайлы останутся на диске и будут доступны в «Исключённых».",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+ var blocked=cfg.Block.ToHashSet(CI);foreach(var f in files)if(blocked.Add(f))cfg.Block.Add(f);
+ Save();selection.Clear();anchor=-1;ReloadGallery();UpdateCount();
+ }
  void PhotoMenu(int index){
  var file=results[index];if(!selection.Contains(file)){selection.Clear();SelectOne(index,false);}
  var files=selection.ToArray();

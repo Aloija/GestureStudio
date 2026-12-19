@@ -1,6 +1,6 @@
 using System.Windows.Shapes;
 partial class Studio{
- record Guide(Point A,Point B,bool Infinite=false,int Parts=1,bool Locked=false,string Color="#FFDB91",bool Unit=false,double Step=0);
+ record Guide(Point A,Point B,bool Infinite=false,int Parts=1,bool Locked=false,string Color="#FFDB91",bool Unit=false,double Step=0,Point? Pivot=null);
  class Sketch{
   public List<Guide> Lines=new();
   public Rect? Crop;
@@ -81,7 +81,7 @@ partial class Studio{
   frame.LostMouseCapture+=(_,_)=>dragging=false;
   frame.MouseRightButtonUp+=(_,e)=>{if(artMode=="")return;e.Handled=true;ArtMenu(e.GetPosition(frame));};
   frame.PreviewMouseWheel+=(_,e)=>{if(artMode!="ruler")return;int idx=Hit(e.GetPosition(frame),out int ignored);if(idx<0)return;
-   e.Handled=true;chosen=idx;var l=Selected;Replace(l with{Parts=Math.Clamp(l.Parts+Math.Sign(e.Delta),1,100),Step=0});};
+   chosen=idx;var l=Selected;if(l.Infinite&&!sketch.Lines.Any(x=>x.Unit))return;e.Handled=true;Replace(l with{Parts=Math.Clamp(l.Parts+Math.Sign(e.Delta),1,100),Step=0});};
   var rail=artButtons=Col();EffectRow(rail,true);
   foreach(var pair in new[]{("finder","Видоискатель · рамка, перемещение и размер · ПКМ пропорции"),("ruler","Линейка · клик отвес · Shift горизонталь · протяни отрезок · Alt копия · ПКМ меню"),("drop","Пипетка · клик взять цвет · ПКМ настройки")}){
    var b=I(pair.Item1,pair.Item2,()=>SetArt(pair.Item1));
@@ -115,12 +115,14 @@ partial class Studio{
   var items=new List<(string,Action)>();
   if(l!=null){
    items.Add((MenuState("Взять за единицу",l.Unit),()=>{sketch.Remember();for(int i=0;i<sketch.Lines.Count;i++)sketch.Lines[i]=sketch.Lines[i] with{Unit=i==chosen&&!l.Unit};PaintPractice();}));
-   items.Add(((l.Parts==1?"Разделить":"Разделить · "+l.Parts)+"  ›",()=>MenuAt(frame,new[]{1,2,3,4,5,6,7,8,10,12,16}.Select(n=>((n==l.Parts?"✓":"")+(n==1?"Без делений":n.ToString()),(Action)(()=>Replace(l with{Parts=n,Step=0})))).ToArray())));
+   if(!l.Infinite||sketch.Lines.Any(x=>x.Unit)){
+    items.Add(((l.Parts==1?"Разделить":"Разделить · "+l.Parts)+"  ›",()=>MenuAt(frame,new[]{1,2,3,4,5,6,7,8,10,12,16}.Select(n=>((n==l.Parts?"✓":"")+(n==1?"Без делений":n.ToString()),(Action)(()=>Replace(l with{Parts=n,Step=0})))).ToArray())));
    items.Add(("Своё число делений…",()=>{
     var window=Dialog("Равные части",360,208);var number=Box(l.Parts.ToString(),110);
     window.Content=Card(T("Число делений · 1–100"),number,B("Готово",()=>{if(int.TryParse(number.Text,out int n)&&n>=1&&n<=100){Replace(l with{Parts=n,Step=0});window.Close();}},true));window.ShowDialog();
    }));
-   items.Add((MenuState("Закрепить длину",l.Locked),()=>Replace(l with{Locked=!l.Locked})));
+   }
+    items.Add((MenuState("Закрепить длину",l.Locked),()=>Replace(l with{Locked=!l.Locked})));
   }
   items.Add((MenuState("Угол",cfg.AngleGuide),()=>{cfg.AngleGuide=!cfg.AngleGuide;PaintPractice();}));
   items.Add((MenuState("Привязка",cfg.Snap),()=>cfg.Snap=!cfg.Snap));
@@ -181,7 +183,7 @@ partial class Studio{
    var d=Keyboard.Modifiers.HasFlag(ModifierKeys.Shift)?new Vector(bounds.Width*.22,0):new Vector(0,bounds.Height*.22);
    if(p.X-d.X<bounds.Left)p.X=bounds.Left+d.X;if(p.X+d.X>bounds.Right)p.X=bounds.Right-d.X;
    if(p.Y-d.Y<bounds.Top)p.Y=bounds.Top+d.Y;if(p.Y+d.Y>bounds.Bottom)p.Y=bounds.Bottom-d.Y;
-   sketch.Lines.Add(new(Norm(p-d),Norm(p+d),true,Color:cfg.LineColor));chosen=sketch.Lines.Count-1;handle=4;
+   sketch.Lines.Add(new(Norm(p-d),Norm(p+d),true,Color:cfg.LineColor,Pivot:Norm(down)));chosen=sketch.Lines.Count-1;handle=4;
   }
   initial=Selected;PaintPractice();
  }
@@ -205,9 +207,18 @@ partial class Studio{
    var a=ScreenPoint(initial.A);var b=ScreenPoint(initial.B);
    if(handle==0){
     if(shift){if(Math.Abs(delta.X)>Math.Abs(delta.Y))delta.Y=0;else delta.X=0;}
-    sketch.Lines[chosen]=initial with{A=Norm(a+delta),B=Norm(b+delta)};
+    sketch.Lines[chosen]=initial with{A=Norm(a+delta),B=Norm(b+delta),Pivot=initial.Pivot is Point center?Norm(ScreenPoint(center)+delta):null};
    }else{
-    var pivot=handle==4?down:handle==1?b:a;var d=p-pivot;
+    if(initial.Infinite&&handle!=4){
+      var pivotPoint=ScreenPoint(initial.Pivot??(initial.A+(initial.B-initial.A)*.5));
+      var oldDirection=Axis(down-pivotPoint);var direction=Axis(p-pivotPoint);
+      double theta=Math.Atan2(Vector.CrossProduct(oldDirection,direction),oldDirection*direction);
+      if(shift)theta=Math.Round((Math.Atan2(b.Y-a.Y,b.X-a.X)+theta)*12/Math.PI)*Math.PI/12-Math.Atan2(b.Y-a.Y,b.X-a.X);
+      Point RotateAt(Point q){var t=q-pivotPoint;return pivotPoint+new Vector(t.X*Math.Cos(theta)-t.Y*Math.Sin(theta),t.X*Math.Sin(theta)+t.Y*Math.Cos(theta));}
+      sketch.Lines[chosen]=initial with{A=Norm(RotateAt(a)),B=Norm(RotateAt(b)),Pivot=Norm(pivotPoint)};
+      PaintPractice();return;
+     }
+     var pivot=handle==4?down:handle==1?b:a;var d=p-pivot;
     if(cfg.Snap&&!shift&&handle!=3)foreach(var other in sketch.Lines.Where((_,j)=>j!=chosen)){
      var start=ScreenPoint(other.A);var end=ScreenPoint(other.B);
      foreach(var q in new[]{start,end,start+(end-start)*.5})if((q-p).Length<cfg.SnapRadius)d=q-pivot;
@@ -272,18 +283,18 @@ partial class Studio{
     void TickAt(Point x,double z)=>Segment(x-v*z*(cfg.TickLength/10d),x+v*z*(cfg.TickLength/10d));
     double extra=l.Infinite?bounds.Width+bounds.Height:0;
     Segment(a-extra*u,b+extra*u);TickAt(a,7);TickAt(b,7);
-    double step=!l.Unit&&size>.001?size:l.Step*bounds.Width;
+    double step=!l.Unit&&size>.001?size:l.Infinite?0:l.Step*bounds.Width;
     if(step>0){
      foreach(var t in Divisions(len,step))TickAt(a+t*u,10);
      if(l.Infinite){foreach(var t in Divisions(extra,step))TickAt(a-t*u,10);
       foreach(var t in Divisions(len+extra,step))if(t>len+.001)TickAt(a+t*u,10);}
     }
-    if(l.Parts>1)foreach(var t in Divisions(len,len/l.Parts))TickAt(a+t*u,step>0?4:7);
+    if((!l.Infinite||size>.001)&&l.Parts>1)foreach(var t in Divisions(len,len/l.Parts))TickAt(a+t*u,step>0?4:7);
    }
    foreach(bool shadow in new[]{true,false})guides.Children.Add(new System.Windows.Shapes.Path{Data=geom,Stroke=shadow?Ink("#A0000000"):ink,StrokeThickness=(shadow?1.5:0)+cfg.LineWidth/10d+(l.Unit?.75:0)});
-   if(j==chosen&&artMode=="ruler"){Dot(a,9,ink);Dot(b,9,ink);Dot(b+18*u,8,Brushes.White);}
-   double basis=size>0?size:l.Step*bounds.Width;
-   if(basis>.001||l.Parts>1){
+   if(j==chosen&&artMode=="ruler"){Dot(a,9,ink);Dot(b,9,ink);Dot(b+18*u,8,Brushes.White);if(l.Infinite&&l.Pivot is Point center)Dot(ScreenPoint(center),6,Brushes.White);}
+   double basis=size>0?size:l.Infinite?0:l.Step*bounds.Width;
+   if(basis>.001||(!l.Infinite&&l.Parts>1)){
     var label=T(basis>0?$" × {len/basis:0.##} ":$" ÷ {l.Parts} ",12);label.Margin=new Thickness(0);label.Foreground=Brushes.White;label.Background=Ink("#DB171719");
     var pos=a+(b-a)*.5+v*17;Canvas.SetLeft(label,Math.Clamp(pos.X,bounds.Left,Math.Max(bounds.Left,bounds.Right-56)));Canvas.SetTop(label,Math.Clamp(pos.Y,bounds.Top,Math.Max(bounds.Top,bounds.Bottom-20)));guides.Children.Add(label);
    }

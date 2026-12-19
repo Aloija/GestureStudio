@@ -100,7 +100,7 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
   var bar=(FrameworkElement)((DockPanel)s.shell.Children[1]).Children[0];
   return new Rect(bar.TranslatePoint(new Point(),s.shell),bar.RenderSize);
  }
- Render("home.png");var navBounds=NavBounds();s.CheckAppearance(Render);s.CheckLayout(Render);s.CheckNew(path,Render);s.Manage();s.active=s.roots.Single().Children.Single();s.ReloadGallery();Render("library.png");
+ Render("home.png");var navBounds=NavBounds();s.CheckAppearance(Render);s.CheckLayout(Render);s.CheckNameTags();s.CheckNew(path,Render);s.Manage();s.active=s.roots.Single().Children.Single();s.ReloadGallery();Render("library.png");
  s.FoldTree();if(s.expanded.Count==0)throw new Exception("Expand all");s.FoldTree();if(s.expanded.Count!=0)throw new Exception("Collapse all");
  s.cfg.HideTree=true;s.switchTree();Render("hidden-tree.png");s.cfg.HideTree=false;s.switchTree();var thumbDeadline=DateTime.UtcNow.AddSeconds(4);while(!s.small.ContainsKey(path)&&DateTime.UtcNow<thumbDeadline)Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);if(!s.small.ContainsKey(path))throw new Exception("thumbnail load");if(s.results.Count!=1)throw new Exception("gallery");s.TestLiveFolder(path);s.active=s.roots.Single().Children.Single();s.ReloadGallery();s.CheckStrokes(path,Render);s.SelectOne(0,false);s.ApplyBatch(128|256|512,0);if(s.Effective(path)!=896)throw new Exception("batch");s.UndoBatch();if(s.Effective(path)!=0)throw new Exception("undo");s.CheckLibrary(folder,path,Render);s.Home();s.Start(false);
  var until=DateTime.UtcNow.AddSeconds(5);while(s.loading&&DateTime.UtcNow<until)System.Windows.Threading.Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);

@@ -1,11 +1,11 @@
 partial class Studio{
- StackPanel TagFilter(bool gallery=false){
+ StackPanel TagFilter(bool gallery=false,StackPanel sidebar=null){
   Panel rows=gallery?new TagColumns():Col();var tabs=Row();var root=Row();var body=Col();
   var opened=new Dictionary<(int,int),bool>();
   Mask Positive()=>gallery?wanted:cfg.Filter;
   Mask Negative()=>gallery?omit:cfg.Deny;
   int active=TabSubjects(Positive(),Negative()).FirstOrDefault(-1);
-  var query=Box("",154);query.ToolTip="Найти тег или группу";
+  
   var found=Single("",12,muted);
   void Chip(Button b,int i,Mask positive,Mask negative){
    Mark(b,(positive&Bit(i))!=0);
@@ -42,21 +42,26 @@ partial class Studio{
    Changed();
   }
   void Paint(){
+   if(gallery){if(root.Parent is Panel oldRoot)oldRoot.Children.Remove(root);if(tabs.Parent is Panel oldTabs)oldTabs.Children.Remove(tabs);}
    root.Children.Clear();rows.Children.Clear();tabs.Children.Clear();
-   var pos=Positive();var neg=Negative();string q=query.Text.Trim().Replace('ё','е');
+   var pos=Positive();var neg=Negative();string q="";
    bool Match(string s)=>q==""||Has(s.Replace('ё','е'),q)||s=="Ракурс"&&Has("положение камеры перспектива",q);
    foreach(int i in groups[0].Where(i=>ShowTag(i,pos|neg))){
     var b=TagButton(i,()=>Root(i));Chip(b,i,pos,neg);root.Children.Add(b);
    }
    if(gallery){
-    root.Children.Add(Small("Без тегов",()=>{bool on=!untagged;ClearGalleryTags();untagged=on;Changed();},untagged));
-    root.Children.Add(Small("Без категории",()=>{bool on=(missing&1)==0;ClearGalleryTags();if(on)missing=1;Changed();},(missing&1)!=0));
-    root.Children.Add(Small("Есть категория",()=>{bool on=(required&1)==0;ClearGalleryTags();if(on)required=1;Changed();},(required&1)!=0));
-    found.Text=$"{results.Count:N0} фото";
+    var conditions=Small(untagged?"Без тегов":(missing&1)!=0?"Без категории":(required&1)!=0?"Есть категория":"Разметка  ⋯",()=>{});
+     conditions.Click+=(_,_)=>MenuAt(conditions,(MenuState("Без тегов",untagged),()=>{bool on=!untagged;ClearGalleryTags();untagged=on;Changed();}),(MenuState("Без категории",(missing&1)!=0),()=>{bool on=(missing&1)==0;ClearGalleryTags();if(on)missing=1;Changed();}),(MenuState("Есть категория",(required&1)!=0),()=>{bool on=(required&1)==0;ClearGalleryTags();if(on)required=1;Changed();}));
+     root.Children.Add(conditions);
+     found.Text=$"{results.Count:N0} фото";
    }
-   var choices=TabSubjects(pos,neg).Where(i=>ShowTag(i,pos|neg)).ToArray();
+   if(gallery){
+     var section=Col();section.Margin=new Thickness(4,1,6,2);
+     var heading=Single("Основная категория",13);heading.Margin=new Thickness(3,8,2,8);section.Children.Add(heading);section.Children.Add(root);section.Children.Add(tabs);section.Children.Add(Rule());rows.Children.Add(section);
+    }
+    var choices=TabSubjects(pos,neg).Where(i=>ShowTag(i,pos|neg)).ToArray();
    if(!choices.Contains(active))active=choices.FirstOrDefault(-1);
-   if(choices.Length>1)foreach(int s in choices)tabs.Children.Add(Small(names[s],()=>{active=s;Paint();},s==active));
+   if(choices.Length>1&&((pos&subjectBits)!=0||!gallery))foreach(int s in choices)tabs.Children.Add(Small(names[s],()=>{active=s;Paint();},s==active));
    if(active<0)return;
    var c=gallery?GalleryClause(active):MainClause(active);
    foreach(int legacy in SetBits(c.Required|c.Missing).Where(i=>i<groups.Length&&OldView(i))){
@@ -77,30 +82,35 @@ partial class Studio{
     var section=Col();
     if(gallery){section.Margin=new Thickness(4,1,6,2);}
     rows.Children.Add(section);
-    var head=Row(Small((open?"⌄  ":"›  ")+category[g]+(absent?" · нет тега":has?" · есть тег":""),()=>{opened[key]=!open;Paint();},on));
-    if(on)head.Children.Add(Small("×",()=>Set(clean)));
-    if(SetBits(chosen).Count()>1&&!definitions[g].Single){
-     bool any=(c.AnyGroups&group)!=0;head.Children.Add(Small(any?"Любой":"Все",()=>Set(c with{AnyGroups=c.AnyGroups^group})));
+    var head=new DockPanel();
+     var extra=Small("⋯",()=>{});extra.Padding=new Thickness(5,2,5,2);extra.Background=Brushes.Transparent;extra.ToolTip="Условия по всей группе";
+     extra.Click+=(_,_)=>MenuAt(extra,(MenuState("Есть разметка в группе",has),()=>Set(has?clean:clean with{Required=clean.Required|group})),(MenuState("Нет разметки в группе",absent),()=>Set(absent?clean:clean with{Missing=clean.Missing|group})),("Сбросить группу",()=>Set(clean)));
+     Put(head,extra,Dock.Right);
+     if(on){var reset=Small("×",()=>Set(clean));reset.Padding=new Thickness(4,2,4,2);reset.Background=Brushes.Transparent;Put(head,reset,Dock.Right);}
+     if(SetBits(chosen).Count()>1&&!definitions[g].Single){
+     bool any=(c.AnyGroups&group)!=0;Put(head,Small(any?"Любой":"Все",()=>Set(c with{AnyGroups=c.AnyGroups^group})),Dock.Right);
     }
-    section.Children.Add(head);
-    if(!open)continue;
-    var line=Row();
+    var caption=Single((open?"⌄  ":"›  ")+category[g],13);caption.Margin=new Thickness(3,8,2,8);
+     var hit=new DockPanel{Background=Brushes.Transparent,Cursor=Cursors.Hand};Put(hit,caption,Dock.Left);
+     var summary=Single(absent?"Не размечено":has?"Размечено":open?"":(chosen|excluded)!=0?Summary(chosen|excluded):"—",12,on?mint:muted);summary.HorizontalAlignment=HorizontalAlignment.Right;summary.Margin=new Thickness(3,8,2,8);hit.Children.Add(summary);
+     hit.MouseLeftButtonUp+=(_,e)=>{e.Handled=true;opened[key]=!open;Paint();};head.Children.Add(hit);section.Children.Add(head);
+     if(!open){section.Children.Add(Rule());continue;}
+     var line=Row();
     foreach(int i in tags){
      var b=TagButton(i,()=>{
       var a=c.Include;var d=c.Exclude;CycleBits(ref a,ref d,i,true);
       var next=c with{Include=a,Exclude=d,Missing=c.Missing&~group,Required=c.Required&~group,AnyGroups=definitions[g].Single?c.AnyGroups|group:c.AnyGroups};
       Set(CleanCostume(next));
      });
-     Chip(b,i,c.Include,c.Exclude);line.Children.Add(b);
+     Chip(b,i,c.Include,c.Exclude);b.Padding=new Thickness(5);b.Margin=new Thickness(2);line.Children.Add(b);
     }
-    line.Children.Add(Small("Есть тег",()=>Set(has?clean:clean with{Required=clean.Required|group}),has));
-    line.Children.Add(Small("Нет тега",()=>Set(absent?clean:clean with{Missing=clean.Missing|group}),absent));section.Children.Add(line);
+    section.Children.Add(line);section.Children.Add(Rule());
    }
   }
-  query.TextChanged+=(_,_)=>Paint();
-  var clear=Small("Сбросить",()=>{if(gallery)ClearGalleryTags();else{cfg.Filter=cfg.Deny=0;cfg.SubjectFilters.Clear();}opened.Clear();query.Clear();Changed();});
-  body.Children.Add(Row(T("Поиск",13,muted),query,clear,found,T("Выбрать → Исключить → Снять",12,muted)));
-  body.Children.Add(gallery?root:TagSection(0,root));body.Children.Add(tabs);body.Children.Add(rows);Paint();return body;
+  
+  var clear=Small("Сбросить",()=>{if(gallery)ClearGalleryTags();else{cfg.Filter=cfg.Deny=0;cfg.SubjectFilters.Clear();}opened.Clear();Changed();});
+  var tools=sidebar??body;tools.Children.Add(clear);if(gallery)tools.Children.Add(found);var tip=T("Клик — выбрать\nПовторный — исключить\nТретий — сброс",12,muted);tools.Children.Add(tip);
+   if(!gallery){body.Children.Add(TagSection(0,root));body.Children.Add(tabs);}body.Children.Add(rows);Paint();return body;
  }
  FilterClause CleanCostume(FilterClause c){
   if((c.Include&Bit(3))!=0)return c;

@@ -53,7 +53,7 @@ partial class Studio{
  treeSearch=Box("",160);treeSearch.ToolTip="Поиск по названию или тегам папки";treeSearch.TextChanged+=(_,_)=>Rows();
  treeInfo=T("",12,muted);
  var left=new DockPanel{Margin=new Thickness(9)};
-var treeHead=new DockPanel();Put(treeHead,I("plus","Добавить папку",Browse),Dock.Right);foldAll=I("expandAll","Развернуть всё",FoldTree);Put(treeHead,foldAll,Dock.Right);treeHead.Children.Add(T("Папки",18));Put(left,treeHead,Dock.Top);
+var treeHead=new DockPanel();Put(treeHead,I("plus","Добавить папку",Browse),Dock.Right);foldAll=I("expandAll","Развернуть всё",FoldTree);Put(treeHead,foldAll,Dock.Right);var auto=I("autoTag","Авторазметка по названиям",AutoTagLibrary);auto.Width=30;auto.Margin=new Thickness(1);Put(treeHead,auto,Dock.Right);treeHead.Children.Add(Single("Библиотека",14));Put(left,treeHead,Dock.Top);
  Put(left,Row(T("Поиск",13,muted),treeSearch),Dock.Top);Put(left,IndexMeter(),Dock.Top);Put(left,treeInfo,Dock.Bottom);left.Children.Add(treeView);
 var header=Navigation(1);
  var body=new DockPanel();Put(body,header,Dock.Top);var done=Small("   Готово   ",()=>{Save();Home();},true);done.HorizontalAlignment=HorizontalAlignment.Right;done.Margin=new Thickness(10,0,14,9);Put(body,done,Dock.Bottom);

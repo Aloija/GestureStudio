@@ -95,7 +95,8 @@ partial class Studio{
  var key=definitions[g].Icon;if(key!=null&&paths.TryGetValue(key,out var geo)){var shape=new System.Windows.Shapes.Path{Data=Geometry.Parse(geo),Stroke=Surface(muted),StrokeThickness=1.6,Stretch=Stretch.Uniform,Width=13,Height=13,VerticalAlignment=VerticalAlignment.Center,Margin=new Thickness(7,0,0,0)};return Col(Row(shape,head),row);}return Col(head,row);}
  return new Border{Child=Col(head,row),Padding=new Thickness(5),Margin=new Thickness(2,5,2,6),Background=Surface("#383A3E"),CornerRadius=new CornerRadius(8),BorderBrush=accent,BorderThickness=new Thickness(1)};}
  string TagIcon(int i){
- if(paths.ContainsKey("topic"+i))return "topic"+i;
+ if(i>=107&&i<=114)return "cropTag";
+  if(paths.ContainsKey("topic"+i))return "topic"+i;
  if(i>=CustomStart)return cfg.UserTags.FirstOrDefault(t=>t.Slot==i)?.Icon is string k&&paths.ContainsKey(k)?k:"tag";
  if(i>=107)return "finder";
  if(i==30)return "topic25";

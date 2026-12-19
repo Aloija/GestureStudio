@@ -77,8 +77,8 @@ partial class Studio{
   drawings.Clear();sketch=new();showCrop=showLines=original=false;artMode="";chosen=-1;
   guides=new Canvas{IsHitTestVisible=false,ClipToBounds=true};frame.Children.Add(guides);
   photo.LayoutUpdated+=UpdatePractice;
-  frame.MouseLeftButtonDown+=BeginMeasure;frame.MouseMove+=ContinueMeasure;frame.MouseLeftButtonUp+=(_,_)=>FinishDrag();
-  frame.LostMouseCapture+=(_,_)=>dragging=false;
+  frame.MouseLeftButtonDown+=BeginMeasure;frame.MouseMove+=ContinueMeasure;frame.MouseLeftButtonUp+=(_,e)=>{if(wandPath!=null)EndStroke(e.GetPosition(frame));FinishDrag();};
+  frame.LostMouseCapture+=(_,_)=>{CancelStroke();dragging=false;};
   frame.MouseRightButtonUp+=(_,e)=>{if(artMode=="")return;e.Handled=true;ArtMenu(e.GetPosition(frame));};
   frame.PreviewMouseWheel+=(_,e)=>{if(artMode!="ruler")return;int idx=Hit(e.GetPosition(frame),out int ignored);if(idx<0)return;
    chosen=idx;var l=Selected;if(l.Infinite&&!sketch.Lines.Any(x=>x.Unit))return;e.Handled=true;Replace(l with{Parts=Math.Clamp(l.Parts+Math.Sign(e.Delta),1,100),Step=0});};
@@ -96,10 +96,11 @@ partial class Studio{
   priorColor=new Border{Width=21,Height=21,CornerRadius=new CornerRadius(4),Visibility=Visibility.Collapsed};swatch=new Border{Width=21,Height=21,CornerRadius=new CornerRadius(4),Visibility=Visibility.Collapsed};
   var box=Tray(FitPage(rail));box.Width=63;return box;
  }
- void MenuAt(UIElement anchor,params (string name,Action act)[] items){
+ void MenuAt(UIElement anchor,params (string name,Action act)[] items)=>MenuWithHeader(anchor,null,items);
+ void MenuWithHeader(UIElement anchor,FrameworkElement header,params (string name,Action act)[] items){
   var popup=new System.Windows.Controls.Primitives.Popup{StaysOpen=false,AllowsTransparency=true,PlacementTarget=anchor,Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint};
   var list=Col();
-  list.MinWidth=162;
+  list.MinWidth=162;if(header!=null)list.Children.Add(header);
   foreach(var item in items)list.Children.Add(MenuChoice(item.name,()=>{popup.IsOpen=false;item.act();}));
   var scroll=SlimScroll(list);scroll.MaxHeight=Math.Max(210,ActualHeight-80);popup.Child=MenuPanel(scroll);popup.IsOpen=true;
  }
@@ -165,7 +166,7 @@ partial class Studio{
  void BeginMeasure(object sender,MouseButtonEventArgs e){
   if(artMode==""||loading||raw==null||photo.Source==null||original)return;
   var p=e.GetPosition(frame);var bounds=Bounds();if(!bounds.Contains(p))return;e.Handled=true;
-  if(artMode=="wand"){bool add=!Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);if(!add&&sketch.Seeds.Count==0)return;sketch.Removed=null;sketch.Restored=false;sketch.Future.Clear();sketch.Seeds.Add(new(Norm(p),add,0));wandVisible=true;RefreshWand();return;} if(artMode=="drop"){Sample(Norm(p));return;}
+  if(artMode=="wand"){StartStroke(p);return;} if(artMode=="drop"){Sample(Norm(p));return;}
   down=p;sketch.Remember();dragging=frame.CaptureMouse();handle=0;
   if(artMode=="finder"){
    if(e.ClickCount==2){sketch.Crop=null;offset=default;zoom=1;Transform();FinishDrag();return;}
@@ -187,9 +188,9 @@ partial class Studio{
   }
   initial=Selected;PaintPractice();
  }
- void FinishDrag(){dragging=false;if(frame?.IsMouseCaptured==true)frame.ReleaseMouseCapture();if(guides!=null)PaintPractice();}
+ void FinishDrag(){CancelStroke();dragging=false;if(frame?.IsMouseCaptured==true)frame.ReleaseMouseCapture();if(guides!=null)PaintPractice();}
  void ContinueMeasure(object sender,MouseEventArgs e){
-  if(!dragging||photo.Source==null)return;
+  if(!dragging||photo.Source==null)return; if(wandPath!=null){MoveStroke(e.GetPosition(frame));return;}
   var p=e.GetPosition(frame);var bounds=Bounds();var shift=Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
   var delta=p-down;if(delta.Length<2)return;
   if(artMode=="finder"){

@@ -135,7 +135,7 @@ partial class Studio{
   Tool("sun","Яркость и контраст",Effects);Tool("gray","Чёрно-белый · B",Gray,()=>gray);
  var blur=I("blur","Размытие",()=>SetBlur(photo.Effect==null?lastBlur:0));RailStyle(blur);var more=ToolButton("⌄","Сила размытия",()=>BlurPopup(blur));more.Width=14;more.Margin=new Thickness(0);more.Padding=new Thickness(0);more.Background=Brushes.Transparent;tools.Children.Add(new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Left,Children={blur,more}});marks.Add((blur,()=>photo.Effect!=null));
  EffectRow(tools,false);
- Tool("wand","Силуэт · ЛКМ добавить · Alt+ЛКМ исключить · ПКМ варианты",()=>SetArt("wand"),()=>artMode=="wand"||wandVisible&&sketch.Seeds.Count>0);
+ Tool("wand","Силуэт · клик выделяет объект · протяни лассо или рамку · Alt вычитает",()=>SetArt("wand"),()=>artMode=="wand"||wandVisible&&sketch.Seeds.Count>0);
  tools.Children.Add(Rule());Tool("reset","Сброс",Reset);PaintTools();}
  Canvas mesh;
  void DrawGrid(){
@@ -153,5 +153,6 @@ partial class Studio{
  for(int i=1;i*sx<a-.001;i++)Line(x+i*sx,y,x+i*sx,y+b);
  for(int i=1;i*sy<b-.001;i++)Line(x,y+i*sy,x+a,y+i*sy);}
 }
+
 
 

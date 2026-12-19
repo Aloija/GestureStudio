@@ -31,8 +31,10 @@ partial class Studio {
   if(snapshots.Count>0){var prior=snapshots[^1];prior.bits.CopyTo(merged,0);begin=prior.count;}
   for(int j=begin;j<steps.Length;j++){
    var step=steps[j];
+   if(step.path!=null)PaintStroke(merged,w,h,step);else{
    Segment(src,new[]{(step.pt,true)},-1,!step.add&&step.variant==0?1:step.variant);
    for(int i=0;i<merged.Length;i++)if(lastMask[i])merged[i]=step.add;
+   }
    snapshots.Add((j+1,step,new System.Collections.BitArray(merged)));
    if(snapshots.Count>24)snapshots.RemoveAt(0);
   }

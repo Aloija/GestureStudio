@@ -13,7 +13,7 @@ partial class Studio {
   wandVersion++;if(wandLayer!=null)wandLayer.Source=null;
   if(erase){sketch.Removed=null;sketch.Restored=false;wandVisible=false;sketch.Future.Clear();sketch.Seeds.Clear();}
  }
- record struct WandStep(Point pt,bool add,int variant);
+ record struct WandStep(Point pt,bool add,int variant,Point[] path=null);
  void DeleteSelection(){
   if(sketch.Seeds.Count==0)return;
   sketch.Removed=sketch.Seeds.ToArray();sketch.Restored=false;
@@ -32,22 +32,24 @@ partial class Studio {
   wandVisible=true;RefreshWand();
  }
  void WandMenu(){
-  int variant=sketch.Seeds.Count==0?-1:sketch.Seeds[^1].variant;
-  void Choose(int v){
-   if(sketch.Seeds.Count==0)return;
-   sketch.Seeds[^1]=sketch.Seeds[^1] with {variant=v};wandVisible=true;RefreshWand();
-  }
+  var header=Col();
+  var area=new ComboBox{ItemsSource=new[]{"Автоматически","Маленькая","Средняя","Большая"},SelectedIndex=wandSize,MinWidth=170,Margin=new Thickness(3)};
+  header.Children.Add(T("Область выделения",13));header.Children.Add(area);
+  area.SelectionChanged+=(_,_)=>{
+   wandSize=area.SelectedIndex;
+   if(sketch.Seeds.Count==0||sketch.Seeds[^1].path!=null)return;
+   sketch.Seeds[^1]=sketch.Seeds[^1] with {variant=wandSize};wandVisible=true;RefreshWand();
+  };
+  var shape=new ComboBox{ItemsSource=new[]{"Лассо","Прямоугольник"},SelectedIndex=wandRectangle?1:0,Margin=new Thickness(3)};
+  shape.SelectionChanged+=(_,_)=>wandRectangle=shape.SelectedIndex==1;
+  header.Children.Add(T("При протягивании",13));header.Children.Add(shape);
   void Mode(int m){wandMode=m;wandVisible=true;RefreshWand();}
-  MenuAt(frame,(MenuState("Контур",wandMode==0),()=>Mode(0)),
+  MenuWithHeader(frame,header,(MenuState("Контур",wandMode==0),()=>Mode(0)),
    (MenuState("Сплошной силуэт на фото",wandMode==1),()=>Mode(1)),
    (MenuState("Чёрное на белом",wandMode==2),()=>Mode(2)),
    (MenuState("Белое на чёрном",wandMode==3),()=>Mode(3)),
-   (MenuState("Последняя область · автоматически",variant==0),()=>Choose(0)),
-   (MenuState("Последняя область · маленькая",variant==1),()=>Choose(1)),
-   (MenuState("Последняя область · средняя",variant==2),()=>Choose(2)),
-   (MenuState("Последняя область · большая",variant==3),()=>Choose(3)),
    (wandVisible?"Скрыть":"Показать",()=>{wandVisible=!wandVisible;RefreshWand();}),
-   ("Очистить выделение · Del",DeleteSelection));
+   ("Очистить выделение",DeleteSelection));
  }
  async void RefreshWand(){
   int id=++wandVersion;var src=raw;
@@ -71,6 +73,7 @@ partial class Studio {
   result.Freeze();return result;
  }
 }
+
 
 
 

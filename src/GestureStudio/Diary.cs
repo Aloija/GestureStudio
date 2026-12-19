@@ -138,9 +138,9 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
   int[] a=new int[scene.Length];ComposeSelection(study,steps,1).CopyPixels(a,1600,0);return a;
  }
  var boxStep=new WandStep(default,true,0,new Point[]{new(.1,.1),new(.3,.1),new(.3,.3),new(.1,.3)});
- var cutBox=new WandStep(default,false,0,new Point[]{new(.2,.2),new(.1,.2),new(.1,.1),new(.2,.1)});
- var boxPixels=ReadSelection(boxStep);var clipped=ReadSelection(boxStep,cutBox);
- if(boxPixels.Count(p=>p!=0)!=80*120||clipped[75*400+50]!=0||clipped[150*400+100]==0||clipped[250*400+300]!=0)throw new Exception("rectangle bounds");
+ var triangle=new WandStep(default,false,0,new Point[]{new(.1,.1),new(.3,.1),new(.1,.3)});
+ var boxPixels=ReadSelection(boxStep);var clipped=ReadSelection(boxStep,triangle);
+ if(boxPixels.Count(p=>p!=0)!=80*120||clipped[75*400+50]!=0||clipped[150*400+100]==0||clipped[250*400+300]!=0)throw new Exception("lasso bounds");
  var islands=new bool[80];
  foreach(int pixel in new[]{0,11,22,23,9,10+9,29,79})islands[pixel]=true;
  var connected=ConnectedMask(islands,10,8,new Point(.25,.3125));
@@ -185,6 +185,7 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  s.Home();Render("filter.png");s.Start(false);Wait();if(s.current!=path+"a.jpg")throw new Exception("filtered session");s.Advance(true);s.Home();s.mode.SelectedIndex=0;s.rests.Text="0,60";s.Receive(new[]{path,path+"a.jpg",path});Wait();if(s.pool.Count!=1||s.run.Total!=2)throw new Exception("direct");s.ToggleStrip();Render("strip.png");var next=s.pool.Single();s.QueueNext(next);s.Advance(true);Wait();if(s.current!=next)throw new Exception("queue");s.Advance(true);File.WriteAllText("result.txt","PASS "+root);
  }catch(Exception e){File.WriteAllText("result.txt",e.ToString());Environment.ExitCode=1;}}
 }
+
 
 
 

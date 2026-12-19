@@ -8,14 +8,14 @@ partial class Studio {
   if(!frame.CaptureMouse())return;
   dragging=true;down=p;
   wandPath=new System.Windows.Shapes.Polygon{IsHitTestVisible=false,Stroke=strokeAdd?Brushes.DeepSkyBlue:Brushes.OrangeRed,
-   StrokeThickness=2,Fill=Ink(strokeAdd?"#3321AEFF":"#33FF5511"),Points=new PointCollection{p}};
+   StrokeThickness=2,Fill=null,StrokeLineJoin=PenLineJoin.Round,Points=new PointCollection{p}};
   frame.Children.Add(wandPath);
  }
  void MoveStroke(Point p){
   var pts=wandPath.Points;
   if(pts.Count==1&&(p-down).Length<3)return;
   var b=Bounds();p=new Point(Math.Clamp(p.X,b.Left,b.Right),Math.Clamp(p.Y,b.Top,b.Bottom));
-  wandPath.Points=new PointCollection{down,new Point(p.X,down.Y),p,new Point(down.X,p.Y)};
+  if((pts[^1]-p).Length>=1)pts.Add(p);
  }
  void CancelStroke(){
   if(wandPath==null)return;
@@ -26,15 +26,28 @@ partial class Studio {
   var pts=wandPath.Points;
   Point[] path=pts.Count==1?null:pts.Select(Norm).ToArray();
   CancelStroke();
-  if(path!=null&&(path[0].X==path[2].X||path[0].Y==path[2].Y))return;
+  if(path!=null&&path.Length<3)return;
   sketch.Removed=null;sketch.Restored=false;sketch.Future.Clear();
   sketch.Seeds.Add(new(Norm(down),strokeAdd,wandSize,path));
   wandVisible=true;RefreshWand();
  }
+ // Even-odd scanline fill in image coordinates, including the closing edge.
  static void PaintStroke(bool[] mask,int w,int h,WandStep step){
-  var box=new Rect(step.path[0],step.path[2]);
-  static int Edge(double pos,int size)=>Math.Clamp((int)Math.Ceiling(pos*size-.5),0,size);
-  int left=Edge(box.Left,w),right=Edge(box.Right,w),bottom=Edge(box.Bottom,h);
-  for(int row=Edge(box.Top,h);row<bottom;row++)Array.Fill(mask,step.add,row*w+left,right-left);
+  var pts=step.path;var cuts=new List<double>();
+  int start=Math.Max(0,(int)(pts.Min(p=>p.Y)*h)),end=Math.Min(h,(int)Math.Ceiling(pts.Max(p=>p.Y)*h));
+  for(int row=start;row<end;row++){
+   double y=(row+.5)/h;cuts.Clear();Point a=pts[^1];
+   foreach(var b in pts){
+    if((a.Y>y)!=(b.Y>y))cuts.Add((a.X+(b.X-a.X)*(y-a.Y)/(b.Y-a.Y))*w);
+    a=b;
+   }
+   cuts.Sort();
+   for(int k=1;k<cuts.Count;k+=2){
+    int l=Math.Clamp((int)Math.Ceiling(cuts[k-1]-.5),0,w);
+    int r=Math.Clamp((int)Math.Ceiling(cuts[k]-.5),0,w);
+    Array.Fill(mask,step.add,row*w+l,r-l);
+   }
+  }
  }
 }
+

@@ -1,0 +1,28 @@
+param([switch]$Test)
+$ErrorActionPreference = 'Stop'
+Push-Location $PSScriptRoot
+try {
+    $project = Join-Path $PSScriptRoot 'src\GestureStudio\GestureStudio.csproj'
+    [xml]$xml = Get-Content -LiteralPath $project
+    $version = $xml.Project.PropertyGroup.Version
+    if ($version -match '^(\d+\.\d+)\.0$') { $version = $Matches[1] }
+    $dist = Join-Path $PSScriptRoot 'dist'
+    $publish = Join-Path $dist 'win-x64'
+    New-Item -ItemType Directory -Force $publish | Out-Null
+    dotnet publish $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:PublishTrimmed=false -o $publish
+    if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
+    $exe = Join-Path $publish 'GestureStudio.exe'
+    if ($Test) {
+        $testDir = Join-Path $dist ('test-' + [guid]::NewGuid().ToString('N'))
+        New-Item -ItemType Directory -Force $testDir | Out-Null
+        $process = Start-Process -FilePath $exe -ArgumentList '--test' -WorkingDirectory $testDir -WindowStyle Hidden -PassThru
+        if (!$process.WaitForExit(60000)) { throw 'Tests timed out.' }
+        $result = Get-Content -LiteralPath (Join-Path $testDir 'result.txt') -Raw
+        Write-Host $result
+        if ($process.ExitCode -ne 0 -or !$result.StartsWith('PASS')) { throw 'Tests failed.' }
+    }
+    $archive = Join-Path $dist "GestureStudio-$version-win-x64.zip"
+    Compress-Archive -LiteralPath $exe -DestinationPath $archive -Force -CompressionLevel NoCompression
+    Write-Host "Built $archive"
+} finally { Pop-Location }
+

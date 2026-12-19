@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+<PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><NuGetAudit>false</NuGetAudit><Nullable>disable</Nullable><ApplicationIcon>GestureStudio.ico</ApplicationIcon><Version>1.0.0</Version><AssemblyTitle>Gesture Studio</AssemblyTitle><Product>Gesture Studio</Product><Description>Gesture Studio</Description><Company>Gesture Studio</Company></PropertyGroup><ItemGroup><Resource Include="GestureStudio.ico"/></ItemGroup>
+<ItemGroup><Compile Remove="verify*/**/*.cs" /></ItemGroup></Project>
+
+
+
+
+
+
+
+
+
+
+
+

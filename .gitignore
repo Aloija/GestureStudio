@@ -1,0 +1,30 @@
+# .NET and IDE output
+**/bin/
+**/obj/
+.vs/
+.idea/
+*.user
+*.suo
+*.pdb
+/dist/
+/artifacts/
+**/trial-*/
+**/startup-fixture/
+**/verify*/
+**/PreviewSample/
+**/PreviewTrial/
+**/result.txt
+**/startup-result.txt
+# Private user data
+**/settings.json
+**/run.json
+**/identities.json
+**/before-*.json
+**/*.dirs.json
+**/*.gz
+**/practice.csv
+*.zip
+*.exe
+*.dll
+*.log
+

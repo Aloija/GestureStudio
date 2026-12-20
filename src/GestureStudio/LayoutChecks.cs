@@ -43,7 +43,7 @@ partial class Studio{
   ClickTag(11,true);if((wanted|omit)!=0)throw new Exception("clear root");
   selection.UnionWith(files.Take(3));CloseInspector();InspectTags();ClickTag(3,true);if(!cfg.FavoriteTags.Contains(TagKey(3)))throw new Exception("pin");render("bottom-tags.png");ClickTag(3,true);
   if(tagPanel.Rows.Children.OfType<TagColumns>().Single().Children.Count==0)throw new Exception("Tag sections");
-  tagPanel.Query.Clear();cfg.OpenGroups.Remove("crop");cfg.OpenGroups.Add("subject");
+  cfg.OpenGroups.Remove("crop");cfg.OpenGroups.Add("subject");
   foreach(var f in files){small.Remove(f);cfg.Tags.Remove(f);}
   cfg.Tags.Remove(test.Path);cfg.Tags.Remove(path);cfg.Folders.Remove(test);cache.Remove(test.Id);selection.Clear();resolved.Clear();expanded.Clear();active=null;Home();
  }

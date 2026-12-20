@@ -7,6 +7,8 @@ partial class Studio{
   var parentPath=Path.GetDirectoryName(current);
   var parentRule=cfg.Tags.GetValueOrDefault(parentPath);
   cfg.Tags[parentPath]=Bit(11)|Bit(7);cfg.Tags.Remove(current);resolved.Clear();
+  var priorFavorites=cfg.FavoriteTags;
+  cfg.FavoriteTags=new(){TagKey(0),TagKey(5)};
   TagCurrent();
   if(closeDraft==null||!paused)throw new Exception("Session draft");
   var draft=(Grid)sessionLayer.Children[1];var body=(DockPanel)((Border)draft.Children[0]).Child;
@@ -19,7 +21,19 @@ partial class Studio{
    tag.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
   }
   var types=Bit(0)|Bit(7);
-  ClickPortrait();
+  var pinned=(WrapPanel)((ScrollViewer)body.Children[1]).Content;
+  var favorites=pinned.Children.OfType<Border>().Select(x=>(Button)x.Child).ToArray();
+  var library=new TagPanelState{Wide=true};
+  var mask=Effective(current);
+  TagGroups(library,mask,0,mask,i=>new Border{Child=TagButton(i,()=>{})},()=>{});
+  var wideRows=library.Rows.Children.OfType<TagColumns>().Single();
+  var sessionRows=(StackPanel)((ScrollViewer)body.Children[3]).Content;
+  string[] Labels(Panel rows)=>rows.Children.OfType<StackPanel>().SelectMany(g=>g.Children.OfType<DockPanel>())
+   .SelectMany(d=>d.Children.OfType<TextBlock>()).Select(t=>t.Text).ToArray();
+  if(Labels(wideRows).Length<2||!Labels(wideRows).SequenceEqual(Labels(sessionRows)))throw new Exception("Session category order");
+  string[] PinnedNames(WrapPanel row)=>row.Children.OfType<Border>().Select(b=>((TextBlock)((WrapPanel)((Button)b.Child).Content).Children[1]).Text).ToArray();
+  if(favorites.Length!=2||!PinnedNames(pinned).SequenceEqual(PinnedNames((WrapPanel)library.Rows.Children[0])))throw new Exception("Session favorites");
+  favorites.First(b=>((TextBlock)((WrapPanel)b.Content).Children[1]).Text.Trim()==names[0]).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
   if((Effective(current)&types)!=Bit(0)||Apply(Bit(0),Bit(7))!=Bit(7))throw new Exception("Reference type conflict");
   render("portrait-tags.png");
   ClickPortrait();
@@ -35,6 +49,7 @@ partial class Studio{
 
   if(Data.Read<Settings>("settings").Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Tag persistence");
   if(closeDraft!=null||paused!=wasPaused||cfg.Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Draft commit");
+  cfg.FavoriteTags=priorFavorites;
   if(parentRule==0)cfg.Tags.Remove(parentPath);else cfg.Tags[parentPath]=parentRule;
   if(beforeRule==0)cfg.Tags.Remove(current);else cfg.Tags[current]=beforeRule;
   resolved.Clear();

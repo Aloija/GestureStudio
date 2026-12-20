@@ -17,14 +17,8 @@ partial class Studio{
   }
   sealed class TagPanelState{
   public int Subject=-1; public bool Wide;
-  public TextBox Query;
   public StackPanel Rows=Col();
-  public FrameworkElement Build(Action refresh){
-   Query=Box("");Query.Width=double.NaN;Query.ToolTip="Найти тег или группу";
-   var head=new DockPanel();var icon=Small("",()=>Query.Focus());icon.Content=Glyph(icon,"search",15);icon.Background=Brushes.Transparent;icon.ToolTip="Найти тег";Put(head,icon,Dock.Left);var reset=Small("×",()=>Query.Clear());Put(head,reset,Dock.Right);reset.Visibility=Visibility.Collapsed;
-   Query.TextChanged+=(_,_)=>{reset.Visibility=Query.Text.Length==0?Visibility.Collapsed:Visibility.Visible;refresh();};
-   head.Children.Add(Query);return head;
-  }
+  public ScrollViewer Favorites;
  }
  TagPanelState tagPanel;
  bool ShowTag(int i,Mask selected)=>!cfg.HiddenTags.Contains(TagKey(i))||(selected&Bit(i))!=0;
@@ -84,8 +78,6 @@ partial class Studio{
   if(panel.Wide){
    columns=new TagColumns();host.Children.Add(columns);
   }
-  string q=panel.Query.Text.Trim().Replace('ё','е');
-  bool Match(string s)=>q==""||Has(s.Replace('ё','е'),q)||s=="Ракурс"&&Has("положение камеры перспектива",q);
   var subjects=groups[0].Where(i=>(mask&Bit(i))!=0).ToArray();
   if(!subjects.Contains(panel.Subject))panel.Subject=subjects.FirstOrDefault(-1);
   int subject=panel.Subject;
@@ -97,19 +89,22 @@ partial class Studio{
    int item=order[costume];order.RemoveAt(costume);
    order.Insert(order.FindIndex(i=>definitions[i].Id=="clothes")+1,item);
   }
+  // Keep pinned tags available even when their category is collapsed or filtered out.
+  if(cfg.FavoriteTags.Count>0)
+   foreach(int i in order.SelectMany(g=>groups[g]).Distinct())
+    if(cfg.FavoriteTags.Contains(TagKey(i))&&ShowTag(i,mask|local))favorites.Children.Add(MakeTag(i));
   foreach(int g in order){
    var id=definitions[g].Id;var bits=CategoryBits(g);var chosen=bits&mask;
    if(g!=0){
     if(cfg.HiddenGroups.Contains(id)&&chosen==0)continue;
-    if(subject<0&&q==""&&chosen==0&&(local&bits)==0)continue;
+    if(subject<0&&chosen==0&&(local&bits)==0)continue;
     if(subject>=0&&!GroupForSubject(g,subject)&&(chosen==0||subjects.Length>1))continue;
     if(!Relevant(g,mask,local))continue;
    }
-   var choices=groups[g].Where(i=>ShowTag(i,mask|local)&&TagRelevant(i,mask,local)&&(subject<0||g==0||TagForSubject(i,subject))&&(Match(category[g])||Match(names[i]))).ToArray();
+   var choices=groups[g].Where(i=>ShowTag(i,mask|local)&&TagRelevant(i,mask,local)&&(subject<0||g==0||TagForSubject(i,subject))).ToArray();
    if(choices.Length==0)continue;
-   foreach(int i in choices.Where(i=>cfg.FavoriteTags.Contains(TagKey(i))))favorites.Children.Add(MakeTag(i));
    bool nested=id=="costume"&&clothing!=null;
-   bool open=q!=""||DefaultOpen(g)||g==0&&subject<0;
+   bool open=DefaultOpen(g)||g==0&&subject<0;
    var groupBox=Col();
    if(nested)clothing.Children.Add(groupBox);
    else if(columns!=null)columns.Children.Add(groupBox);else host.Children.Add(groupBox);
@@ -130,7 +125,10 @@ partial class Studio{
     var tabs=Row();foreach(int s in subjects)tabs.Children.Add(Small(names[s],()=>{panel.Subject=s;repaint();},s==subject));groupBox.Children.Add(tabs);
    }
   }
-  if(favorites.Children.Count>1)host.Children.Insert(0,favorites);
+  if(panel.Favorites!=null){
+   panel.Favorites.Content=favorites;
+   panel.Favorites.Visibility=favorites.Children.Count>1?Visibility.Visible:Visibility.Collapsed;
+  }else if(favorites.Children.Count>1)host.Children.Insert(0,favorites);
   if((columns?.Children.Count??host.Children.Count)==0)host.Children.Add(T("Нет подходящих тегов",13,muted));
  }
  string OriginOf(string path,int i){

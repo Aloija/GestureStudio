@@ -71,7 +71,7 @@ partial class Studio{
   var blocker=new Grid{Background=Brushes.Transparent};
   var popup=new System.Windows.Controls.Primitives.Popup{StaysOpen=false,AllowsTransparency=true,PlacementTarget=(UIElement)host.Content,
    Placement=System.Windows.Controls.Primitives.PlacementMode.Relative,HorizontalOffset=Math.Max(0,host.ActualWidth-368),VerticalOffset=44};
-  var body=new DockPanel{Width=338,Height=Math.Max(220,Math.Min(710,host.ActualHeight-94))};
+  var body=new DockPanel{Focusable=true,Width=338,Height=Math.Max(220,Math.Min(710,host.ActualHeight-94))};
   var pending=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};
   void Flush(){if(pending.IsEnabled){pending.Stop();Save();}}
   pending.Tick+=(_,_)=>Flush();
@@ -108,18 +108,18 @@ partial class Studio{
     return new Border{Child=b,BorderThickness=new Thickness(1),BorderBrush=inherited?accent:Brushes.Transparent,CornerRadius=new CornerRadius(6)};
    },Paint);
   }
-  Put(body,panel.Build(Paint),Dock.Top);
+  panel.Favorites=SlimScroll(null);panel.Favorites.MaxHeight=96;Put(body,panel.Favorites,Dock.Top);
   Put(body,Row(Small("Наследовать",()=>Change(0)),Small("Без тегов",()=>Change(RemoveBits(AllTags)))),Dock.Bottom);
   body.Children.Add(SlimScroll(panel.Rows));Paint();
   if(inline){
    body.Height=double.NaN;
    var card=draftCard=MenuPanel(body);card.HorizontalAlignment=HorizontalAlignment.Right;card.Margin=new Thickness(6,2,6,6);
    blocker.Children.Add(card);layer.Children[0].IsEnabled=false;layer.Children.Add(blocker);
-   closeDraft=ClosePanel;panel.Query.Focus();return;
+   closeDraft=ClosePanel;body.Focus();return;
   }
   popup.Child=MenuPanel(body);
   popup.Closed+=(_,_)=>{Flush();finished?.Invoke();};
   body.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;popup.IsOpen=false;}};
-  popup.IsOpen=true;panel.Query.Focus();
+  popup.IsOpen=true;body.Focus();
  }
 }

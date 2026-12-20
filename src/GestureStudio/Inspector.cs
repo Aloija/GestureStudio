@@ -3,7 +3,7 @@ partial class Studio{
  FrameworkElement Inspect(FrameworkElement gallery){
  var grid=new Grid();grid.RowDefinitions.Add(new(){MinHeight=165});shelfRow=new(){Height=new GridLength(0)};grid.RowDefinitions.Add(shelfRow);grid.Children.Add(gallery);
  editor=new DockPanel{LastChildFill=false,Width=38};brushPanel=Col();tagPanel=new(){Wide=true};
- tagLayout=new DockPanel();tagPanel.Query=Box("");var controls=brushScroll=SlimScroll(brushPanel);controls.Width=160;
+ tagLayout=new DockPanel();var controls=brushScroll=SlimScroll(brushPanel);controls.Width=160;
  Put(tagLayout,editor,Dock.Left);Put(tagLayout,controls,Dock.Left);tagLayout.Children.Add(SlimScroll(tagPanel.Rows));
  inspector=new Border{Child=tagLayout,Padding=new Thickness(9,8,6,6),Background=Surface("#2D2E31"),Margin=new Thickness(10,5,10,7),CornerRadius=new CornerRadius(8),Visibility=Visibility.Collapsed};
  grip=new GridSplitter{Height=5,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Top,Background=Surface("#494A4C"),Visibility=Visibility.Collapsed,ResizeDirection=GridResizeDirection.Rows,ResizeBehavior=GridResizeBehavior.PreviousAndCurrent,Margin=new Thickness(10,0,10,0)};

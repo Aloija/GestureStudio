@@ -34,7 +34,7 @@ partial class Studio{
  static void Flip(HashSet<string> values,string key){if(!values.Add(key))values.Remove(key);}
 
  static void Dense(Button b){
-  b.Height=25;b.MinHeight=0;b.Padding=new Thickness(5,1,5,1);b.Margin=new Thickness(1);
+  b.Height=double.NaN;b.MinHeight=25;b.Padding=new Thickness(5,1,5,1);b.Margin=new Thickness(1);
  }
  static void OnHover(FrameworkElement area,Button b){
   Dense(b);b.Opacity=0;

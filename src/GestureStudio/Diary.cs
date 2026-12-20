@@ -153,6 +153,13 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  if(!two.SequenceEqual(ReadSelection(first,second)))throw new Exception("redo mask");
  var cut=ReadSelection(first,second,second with {add=false,variant=3});
  if(cut.Where((p,i)=>p!=0&&two[i]==0).Any()||cut[420*400+160]!=0)throw new Exception("subtract");
+ var sweepId=new object();
+ s.sketch.Seeds.Add(first with {group=sweepId});s.sketch.Seeds.Add(second with {group=sweepId});
+ s.WandHistory(false);
+ if(s.sketch.Seeds.Count!=0||s.sketch.Future.Count!=2)throw new Exception("undo sweep");
+ s.WandHistory(true);
+ if(s.sketch.Seeds.Count!=2||s.sketch.Seeds[0].pt!=first.pt||s.sketch.Seeds[1].pt!=second.pt)throw new Exception("redo sweep");
+ s.ClearWand(true);
  s.sketch.Seeds.Add(first);s.WandHistory(false);
  if(s.sketch.Seeds.Count!=0||s.sketch.Future.Count!=1)throw new Exception("undo click");
  s.WandHistory(true);if(s.sketch.Seeds.Single()!=first)throw new Exception("redo click");

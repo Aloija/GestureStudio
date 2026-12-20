@@ -32,6 +32,11 @@ partial class Studio {
   for(int j=begin;j<steps.Length;j++){
    var step=steps[j];
    if(step.path!=null)PaintStroke(merged,w,h,step);else{
+   // Only run the decoder again when the sweep reaches an unprocessed region.
+   if(j>0&&step.group!=null&&steps[j-1].group==step.group){
+    int x=Math.Clamp((int)(step.pt.X*w),0,w-1),y=Math.Clamp((int)(step.pt.Y*h),0,h-1);
+    if(merged[y*w+x]==step.add)continue;
+   }
    Segment(src,new[]{(step.pt,true)},-1,!step.add&&step.variant==0?1:step.variant);
    for(int i=0;i<merged.Length;i++)if(lastMask[i])merged[i]=step.add;
    }

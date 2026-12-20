@@ -55,7 +55,11 @@ partial class Studio{
   var popup=new System.Windows.Controls.Primitives.Popup{StaysOpen=false,AllowsTransparency=true,PlacementTarget=(UIElement)host.Content,
    Placement=System.Windows.Controls.Primitives.PlacementMode.Relative,HorizontalOffset=Math.Max(0,host.ActualWidth-368),VerticalOffset=44};
   var body=new DockPanel{Width=338,Height=Math.Max(220,Math.Min(710,host.ActualHeight-94))};
+  var pending=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};
+  void Flush(){if(pending.IsEnabled){pending.Stop();Save();}}
+  pending.Tick+=(_,_)=>Flush();
   void ClosePanel(){
+   Flush();
    if(!inline){popup.IsOpen=false;return;}
    if(!layer.Children.Contains(blocker))return;
    layer.Children.Remove(blocker);closeDraft=null;layer.Children[0].IsEnabled=true;
@@ -65,13 +69,18 @@ partial class Studio{
   Put(title,Small("×",ClosePanel),Dock.Right);title.Children.Add(T("Разметка",18));Put(body,title,Dock.Top);
   Put(body,Single(Path.GetFileName(path),13,muted),Dock.Top);
   var parent=FolderMask(Path.GetDirectoryName(path));var rule=cfg.Tags.GetValueOrDefault(path);
+  void Change(Mask next){
+   if(next==rule)return;
+   undo=new(CI){{path,rule}};rule=next;
+   if(rule==0)cfg.Tags.Remove(path);else cfg.Tags[path]=rule;
+   resolved.Clear();pending.Stop();pending.Start();Paint();
+  }
   void Paint(){
    var effective=Apply(parent,rule);
    TagGroups(panel,effective,RuleOn(rule)|RuleOff(rule),effective,i=>{
     var bit=Bit(i);bool on=(effective&bit)!=0;
     var b=TagButton(i,()=>{
-     rule=on?(rule&~bit)|RemoveBits(bit):(rule&~conflicts[i]&~RemoveBits(bit))|bit;
-     Paint();
+     Change(on?(rule&~bit)|RemoveBits(bit):(rule&~conflicts[i]&~RemoveBits(bit))|bit);
     });
     bool inherited=on&&(RuleOn(rule)&bit)==0;
     Mark(b,on&&!inherited);
@@ -81,10 +90,7 @@ partial class Studio{
    },Paint);
   }
   Put(body,panel.Build(Paint),Dock.Top);
-  Put(body,Row(Small("Наследовать",()=>{rule=0;Paint();}),Small("Без тегов",()=>{rule=RemoveBits(AllTags);Paint();}),Small("Сохранить",()=>{
-   undo=new(CI){{path,cfg.Tags.GetValueOrDefault(path)}};if(rule==0)cfg.Tags.Remove(path);else cfg.Tags[path]=rule;
-   resolved.Clear();Save();ClosePanel();
-  },true)),Dock.Bottom);
+  Put(body,Row(Small("Наследовать",()=>Change(0)),Small("Без тегов",()=>Change(RemoveBits(AllTags)))),Dock.Bottom);
   body.Children.Add(SlimScroll(panel.Rows));Paint();
   if(inline){
    body.Height=double.NaN;body.MaxHeight=710;
@@ -93,7 +99,7 @@ partial class Studio{
    closeDraft=ClosePanel;panel.Query.Focus();return;
   }
   popup.Child=MenuPanel(body);
-  popup.Closed+=(_,_)=>finished?.Invoke();
+  popup.Closed+=(_,_)=>{Flush();finished?.Invoke();};
   body.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;popup.IsOpen=false;}};
   popup.IsOpen=true;panel.Query.Focus();
  }

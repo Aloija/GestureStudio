@@ -13,7 +13,7 @@ partial class Studio {
   wandVersion++;if(wandLayer!=null)wandLayer.Source=null;
   if(erase){sketch.Removed=null;sketch.Restored=false;wandVisible=false;sketch.Future.Clear();sketch.Seeds.Clear();}
  }
- record struct WandStep(Point pt,bool add,int variant,Point[] path=null);
+ record struct WandStep(Point pt,bool add,int variant,Point[] path=null,object group=null);
  void DeleteSelection(){
   if(sketch.Seeds.Count==0)return;
   sketch.Removed=sketch.Seeds.ToArray();sketch.Restored=false;
@@ -27,8 +27,10 @@ partial class Studio {
    if(redo&&sketch.Restored&&sketch.Future.Count==0){DeleteSelection();return;}
   }
   var steps=sketch.Seeds;
-  if(redo){if(!sketch.Future.TryPop(out var step))return;steps.Add(step);}
-  else{if(steps.Count==0)return;sketch.Future.Push(steps[^1]);steps.RemoveAt(steps.Count-1);}
+  if(redo){if(!sketch.Future.TryPop(out var step))return;steps.Add(step);
+   while(step.group!=null&&sketch.Future.TryPeek(out var next)&&next.group==step.group)steps.Add(sketch.Future.Pop());}
+  else{if(steps.Count==0)return;var group=steps[^1].group;
+   do{sketch.Future.Push(steps[^1]);steps.RemoveAt(steps.Count-1);}while(group!=null&&steps.Count>0&&steps[^1].group==group);}
   wandVisible=true;RefreshWand();
  }
  void WandMenu(){
@@ -48,7 +50,8 @@ partial class Studio {
    (wandVisible?"Скрыть":"Показать",()=>{wandVisible=!wandVisible;RefreshWand();}),
    ("Очистить выделение",DeleteSelection));
  }
- async void RefreshWand(){
+ async void RefreshWand(bool preview=false){
+  try{
   int id=++wandVersion;var src=raw;
   var seeds=sketch.Seeds.ToArray();int mode=wandMode;PaintTools();
   if(!wandVisible||src==null||!seeds.Any(s=>s.add)){wandLayer.Source=null;if(artInfo?.Text=="MobileSAM…")artInfo.Text="";return;}
@@ -56,6 +59,7 @@ partial class Studio {
    artInfo.Text="MobileSAM…";var result=await Task.Run(()=>{lock(samGate)return id==wandVersion?ComposeSelection(src,seeds,mode):null;});
    if(id==wandVersion&&src==raw){wandLayer.Source=result;if(artInfo.Text=="MobileSAM…")artInfo.Text="";}
   }catch(Exception e){if(id==wandVersion){artInfo.Text="Ошибка MobileSAM";ReportError(e);}}
+  }finally{if(preview){previewBusy=false;if(previewPending){previewPending=false;PreviewSweep();}}}
  }
  static BitmapSource RenderMask(int w,int h,bool[] inside,int mode){int n=w*h; var output=new int[n];
   const int black=unchecked((int)0xff000000);

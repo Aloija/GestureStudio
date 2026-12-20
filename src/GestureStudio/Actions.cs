@@ -51,5 +51,5 @@ partial class Studio{
  ("Открыть расположение",()=>Reveal(file)),("Выбрать все",AllPhotos),("Снять выделение",()=>{selection.Clear();anchor=-1;Highlights();}));}
  Button TagButton(int i,Action click){
  var b=Small("",click);b.Padding=new Thickness(6,6,6,6);b.Margin=new Thickness(2);
- b.Content=Row(Glyph(b,TagIcon(i),16),new TextBlock{Text=" "+names[i],FontSize=13});return b;}
+ b.Content=Row(Glyph(b,TagIcon(i),16),new TextBlock{Text=names[i],Margin=new Thickness(4,0,0,0),MaxWidth=146,TextWrapping=TextWrapping.Wrap,FontSize=13});return b;}
 }

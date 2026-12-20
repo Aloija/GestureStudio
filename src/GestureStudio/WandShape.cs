@@ -1,17 +1,42 @@
 partial class Studio {
  int wandSize;
- bool strokeAdd;
+ bool strokeAdd,lasso;
+ object sweep;
+ Point lastSample;
+ bool previewBusy,previewPending;
+ void SampleWand(Point p){
+  sketch.Removed=null;sketch.Restored=false;sketch.Future.Clear();
+  sketch.Seeds.Add(new(Norm(p),strokeAdd,wandSize,null,sweep));
+  lastSample=p;wandVisible=true;
+ }
+ void PreviewSweep(){
+  if(previewBusy){previewPending=true;return;}
+  previewBusy=true;RefreshWand(true);
+ }
  System.Windows.Shapes.Polygon wandPath;
  void StartStroke(Point p){
   strokeAdd=!Keyboard.Modifiers.HasFlag(ModifierKeys.Alt);
   if(!strokeAdd&&sketch.Seeds.Count==0)return;
   if(!frame.CaptureMouse())return;
   dragging=true;down=p;
+  lasso=Keyboard.Modifiers.HasFlag(ModifierKeys.Shift);
+  sweep=new object();
+  if(!lasso){SampleWand(p);PreviewSweep();}
   wandPath=new System.Windows.Shapes.Polygon{IsHitTestVisible=false,Stroke=strokeAdd?Brushes.DeepSkyBlue:Brushes.OrangeRed,
    StrokeThickness=2,Fill=null,StrokeLineJoin=PenLineJoin.Round,Points=new PointCollection{p}};
-  frame.Children.Add(wandPath);
+  if(lasso)frame.Children.Add(wandPath);
  }
  void MoveStroke(Point p){
+  if(!lasso){
+   var bounds=Bounds();
+   p=new Point(Math.Clamp(p.X,bounds.Left,bounds.Right),Math.Clamp(p.Y,bounds.Top,bounds.Bottom));
+   var delta=p-lastSample;
+   if(delta.Length<6)return;
+   while(delta.Length>=6){
+    SampleWand(lastSample+delta*(6/delta.Length));delta=p-lastSample;
+   }
+   PreviewSweep();return;
+  }
   var pts=wandPath.Points;
   if(pts.Count==1&&(p-down).Length<3)return;
   var b=Bounds();p=new Point(Math.Clamp(p.X,b.Left,b.Right),Math.Clamp(p.Y,b.Top,b.Bottom));
@@ -23,10 +48,11 @@ partial class Studio {
  }
  void EndStroke(Point p){
   MoveStroke(p);
+  if(!lasso){if((lastSample-p).Length>=2&&Bounds().Contains(p)){SampleWand(p);PreviewSweep();}CancelStroke();return;}
   var pts=wandPath.Points;
   Point[] path=pts.Count==1?null:pts.Select(Norm).ToArray();
   CancelStroke();
-  if(path!=null&&path.Length<3)return;
+  if(path==null||path.Length<3)return;
   sketch.Removed=null;sketch.Restored=false;sketch.Future.Clear();
   sketch.Seeds.Add(new(Norm(down),strokeAdd,wandSize,path));
   wandVisible=true;RefreshWand();

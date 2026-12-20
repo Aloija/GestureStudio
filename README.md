@@ -49,4 +49,4 @@
 - Из [Microsoft.ML.OnnxRuntime.Managed 1.20.1](https://www.nuget.org/api/v2/package/Microsoft.ML.OnnxRuntime.Managed/1.20.1) извлеките lib/net8.0/Microsoft.ML.OnnxRuntime.dll прямо в Models. Пакеты nupkg открываются как ZIP.
 - Сохраните [лицензию MobileSAM](https://github.com/ChaoningZhang/MobileSAM/blob/master/LICENSE) как MobileSAM-LICENSE.txt с указанием авторов Zhang et al. и [экспорта Comet3D](https://huggingface.co/comet3d/mobile-sam-onnx).
 
-В сессии палочка находится под постеризацией. ЛКМ добавляет точку объекта, Alt+ЛКМ указывает фон, ПКМ открывает режимы и выбор другой маски. Обработка на CPU локальная.
+В сессии палочка находится под постеризацией. Зажмите ЛКМ и ведите палочкой по объектам для выделения. Shift + ЛКМ включает лассо, Alt вычитает из выделения. Ctrl + Z отменяет весь проход. ПКМ открывает настройки выделения. Обработка на CPU локальная.

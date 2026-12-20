@@ -10,8 +10,9 @@ partial class Studio{
   var buttons=((WrapPanel)body.Children[3]).Children.OfType<Button>().ToArray();
   buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
   Keyboard.ClearFocus();render("draft.png");
-  if(closeDraft==null||!paused||cfg.Tags.GetValueOrDefault(current)!=beforeRule)throw new Exception("Draft focus");
-  buttons[2].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  if(closeDraft==null||!paused||cfg.Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Draft autosave");
+  closeDraft();
+  if(Data.Read<Settings>("settings").Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Tag persistence");
   if(closeDraft!=null||paused!=wasPaused||cfg.Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Draft commit");
   if(beforeRule==0)cfg.Tags.Remove(current);else cfg.Tags[current]=beforeRule;
   resolved.Clear();

@@ -98,14 +98,14 @@ partial class Studio{
  }
  async void AutoTagLibrary(){
   if(roots.Count==0||busy.Count!=0){Info("Дождись завершения индексации библиотеки.");return;}
-  if(MessageBox.Show(this,"Авторазметка приблизительная. Она ищет ключевые слова в названиях папок и фотографий, не анализируя сами изображения. Уже назначенные теги и ручные исключения сохраняются.\n\nПодготовить разметку для всей библиотеки?",Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+  if(Ask(this,"Авторазметка приблизительная. Она ищет ключевые слова в названиях папок и фотографий, не анализируя сами изображения. Уже назначенные теги и ручные исключения сохраняются.\n\nПодготовить разметку для всей библиотеки?",Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
   var snapshot=roots.ToArray();var original=new Dictionary<string,Mask>(cfg.Tags,CI);
   shell.IsEnabled=false;Cursor=Cursors.Wait;
   try{
    var plan=await Task.Run(()=>PlanNames(snapshot,original));
    shell.IsEnabled=true;Cursor=null;
    if(plan.Changes.Count==0){Info("Новых очевидных тегов не найдено.");return;}
-   if(MessageBox.Show(this,$"Проверено {plan.Scanned:N0} фото. Предлагается дополнить разметку {plan.Folders:N0} папок и около {plan.Photos:N0} фото.\n\nПрименить? Перед изменением будет создана резервная копия. Отменить можно Ctrl+Z в библиотеке.",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+   if(Ask(this,$"Проверено {plan.Scanned:N0} фото. Предлагается дополнить разметку {plan.Folders:N0} папок и около {plan.Photos:N0} фото.\n\nПрименить? Перед изменением будет создана резервная копия. Отменить можно Ctrl+Z в библиотеке.",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
    Data.Write("before-name-tags-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"),cfg);
    undo=new(CI);var previous=new Dictionary<string,Mask>(CI);foreach(var (p,rule) in plan.Changes){if(cfg.Tags.GetValueOrDefault(p)!=original.GetValueOrDefault(p))continue;previous[p]=cfg.Tags.GetValueOrDefault(p);cfg.Tags[p]=rule;}undo=previous;
    resolved.Clear();Save();Rows();ReloadGallery();UpdateCount();Info($"Авторазметка применена. Изменено правил: {previous.Count:N0}.");

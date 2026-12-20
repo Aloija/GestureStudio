@@ -32,9 +32,9 @@ partial class Studio{
   return Color.FromRgb(Byte(r),Byte(g),Byte(b));
  }
  string CustomColor(string initial){
-  string result=null;var w=Dialog("Выбор цвета",402,510);w.WindowStyle=WindowStyle.None;w.ResizeMode=ResizeMode.NoResize;w.AllowsTransparency=true;w.Background=Brushes.Transparent;
+  string result=null;var w=Dialog("Выбор цвета",402,510,false);w.WindowStyle=WindowStyle.None;w.ResizeMode=ResizeMode.NoResize;w.AllowsTransparency=true;w.Background=Brushes.Transparent;
   bool resume=run!=null&&!paused;if(resume)paused=true;
-  w.Content=FitPage(Picker(initial,hex=>{result=hex;w.Close();},w.Close));
+  w.Body=FitPage(Picker(initial,hex=>{result=hex;w.Close();},w.Close));
   try{w.ShowDialog();}finally{if(resume&&run!=null){paused=false;watch.Restart();}}
   if(result!=null){cfg.RecentColors.Remove(result);cfg.RecentColors.Insert(0,result);cfg.RecentColors=cfg.RecentColors.Take(8).ToList();}
   return result;

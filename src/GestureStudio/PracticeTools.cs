@@ -120,7 +120,7 @@ partial class Studio{
     items.Add(((l.Parts==1?"Разделить":"Разделить · "+l.Parts)+"  ›",()=>MenuAt(frame,new[]{1,2,3,4,5,6,7,8,10,12,16}.Select(n=>((n==l.Parts?"✓":"")+(n==1?"Без делений":n.ToString()),(Action)(()=>Replace(l with{Parts=n,Step=0})))).ToArray())));
    items.Add(("Своё число делений…",()=>{
     var window=Dialog("Равные части",360,208);var number=Box(l.Parts.ToString(),110);
-    window.Content=Card(T("Число делений · 1–100"),number,B("Готово",()=>{if(int.TryParse(number.Text,out int n)&&n>=1&&n<=100){Replace(l with{Parts=n,Step=0});window.Close();}},true));window.ShowDialog();
+    window.Body=Card(T("Число делений · 1–100"),number,B("Готово",()=>{if(int.TryParse(number.Text,out int n)&&n>=1&&n<=100){Replace(l with{Parts=n,Step=0});window.Close();}},true));window.ShowDialog();
    }));
    }
     items.Add((MenuState("Закрепить длину",l.Locked),()=>Replace(l with{Locked=!l.Locked})));

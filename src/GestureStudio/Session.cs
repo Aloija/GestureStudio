@@ -22,7 +22,7 @@ partial class Studio{
  if(cfg.Favorites)all.IntersectWith(cfg.Star);
  r.TagMask??=cfg.Filter;r.Deny??=cfg.Deny;r.SubjectFilters??=CopyClauses(cfg.SubjectFilters);FilterTags(all,r.TagMask.Value,r.Deny.Value,r.SubjectFilters);all.ExceptWith(excluded);}all.ExceptWith(r.Seen);
  if(all.Count==0&&r.Current==""){Info("Нет подходящих файлов. Проверь папки и фильтры или дождись индексации.");return;}
- if(!resume&&File.Exists(Data.FileOf("run"))&&MessageBox.Show("Заменить незавершённую сессию? Готовые рисунки останутся в дневнике.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if(!resume&&File.Exists(Data.FileOf("run"))&&Ask("Заменить незавершённую сессию? Готовые рисунки останутся в дневнике.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  pool=all.ToList();if(r.Replay)pool=r.Direct.Where(all.Contains).Reverse().ToList();else Random.Shared.Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(pool));
  if(r.Queued!=null)QueueNext(r.Queued,false);
  if(!resume){cfg.Sessions[r.Id]=SnapshotPractice();Save();}run=r;folders=null;back=angle=levels=gridSize=0;gray=fx=fy=false;paused=resume;loading=false;raw=null;
@@ -156,7 +156,7 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  if(++checkpoint%100==0)Checkpoint();
  }
  void Checkpoint(){if(run!=null){RememberEffects();Data.Write("run",run);}}
- void Exit(){bool was=paused;paused=true;var a=MessageBox.Show("Завершить занятие?\nДа — завершить. Нет — сохранить для продолжения.",Title,MessageBoxButton.YesNoCancel);if(a==MessageBoxResult.Cancel){paused=was;watch.Restart();return;}End(a==MessageBoxResult.Yes?"Сессия завершена":"Сессия сохранена",a==MessageBoxResult.No);}
+ void Exit(){bool was=paused;paused=true;var a=Ask(this,"Завершить занятие или сохранить для продолжения?",Title,MessageBoxButton.YesNoCancel,yes:"Завершить",no:"Сохранить");if(a==MessageBoxResult.Cancel){paused=was;watch.Restart();return;}End(a==MessageBoxResult.Yes?"Сессия завершена":"Сессия сохранена",a==MessageBoxResult.No);}
  void End(string text,bool keep=false){
  tick.Stop();photo.LayoutUpdated-=UpdatePractice;RememberEffects();drawings.Clear();version++;filterId++;if(keep)Checkpoint();else File.Delete(Data.FileOf("run"));var log=cfg.Log.Where(e=>e.Session==run.Id).ToArray();
  if(focused)FocusMode(false);if(fullscreen)Full();Topmost=false;Alpha(1);run=null;sessionLayer=null;raw=null;photo.Source=null;ahead.Clear();pool=null;Save();Home();summary.Visibility=cfg.SkipSummary?Visibility.Collapsed:Visibility.Visible;summary.Text=$"{text}   ·   Рисунков: {log.Length}   ·   Время: {Clock(log.Sum(e=>e.Seconds))}";}

@@ -40,7 +40,7 @@ partial class Studio{
  Commit();}catch(Exception e){Info(e.Message);}},true);
  form.Children.Add(Card(T(existing==null?"Новый тег":"Изменить тег",16,mint),Row(T("Название",13),name),Row(T("Иконка",13),ico),Row(save,Small("Отмена",()=>form.Children.Clear()))));name.Focus();}
  void ConfirmRemove(string label,Action action){
- if(MessageBox.Show(this,$"Удалить «{label}»? Назначения этих тегов будут удалены из разметки и фильтров. Перед удалением сохранится резервная копия настроек.",Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+ if(Ask(this,$"Удалить «{label}»? Назначения этих тегов будут удалены из разметки и фильтров. Перед удалением сохранится резервная копия настроек.",Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
  try{Backup();action();Commit();}catch(Exception e){Info(e.Message);}}
 
  void ShiftTag(UserTag t,int delta){var siblings=cfg.UserTags.Where(x=>x.Group==t.Group).ToList();int j=siblings.IndexOf(t)+delta;if(j<0||j>=siblings.Count)return;int a=cfg.UserTags.IndexOf(t),b=cfg.UserTags.IndexOf(siblings[j]);(cfg.UserTags[a],cfg.UserTags[b])=(cfg.UserTags[b],cfg.UserTags[a]);Commit();}

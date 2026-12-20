@@ -16,9 +16,9 @@ partial class Studio{
  void Paint(){rows.Children.Clear();foreach(var k in (dirs?cfg.Sources.Keys.ToArray():cfg.Filters.Keys.ToArray()).OrderBy(x=>x)){
  var choose=Small("",()=>{Capture();popup.IsOpen=false;if(dirs)RestoreSources(cfg.Sources[k]);else{var pair=cfg.Filters[k];cfg.Filter=pair[0];cfg.Deny=pair[1];cfg.SubjectFilters=CopyClauses(cfg.SubjectPresets.GetValueOrDefault(k));}Save();Home();});
  choose.Content=Single(k,14);choose.Width=218;
- rows.Children.Add(Row(choose,Small("×",()=>{if(MessageBox.Show(this,"Удалить пресет «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;if(dirs)cfg.Sources.Remove(k);else{cfg.Filters.Remove(k);cfg.SubjectPresets.Remove(k);}Save();Paint();})));}}
+ rows.Children.Add(Row(choose,Small("×",()=>{if(Ask(this,"Удалить пресет «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;if(dirs)cfg.Sources.Remove(k);else{cfg.Filters.Remove(k);cfg.SubjectPresets.Remove(k);}Save();Paint();})));}}
  Paint();var save=Small("Сохранить",()=>{var k=name.Text.Trim();if(k==""){name.Focus();return;}
- if((dirs?cfg.Sources.ContainsKey(k):cfg.Filters.ContainsKey(k))&&MessageBox.Show(this,"Заменить «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if((dirs?cfg.Sources.ContainsKey(k):cfg.Filters.ContainsKey(k))&&Ask(this,"Заменить «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  if(dirs)cfg.Sources[k]=Snapshot();else{cfg.Filters[k]=new[]{cfg.Filter,cfg.Deny};cfg.SubjectPresets[k]=CopyClauses(cfg.SubjectFilters);}Save();name.Clear();Paint();},true);
  popup.Child=Card(T(dirs?"Пресеты папок":"Пресеты фильтра",16),Row(name,save),scroll);popup.IsOpen=true;name.Focus();}
  anchorBtn=Small("",Open);anchorBtn.Content=Glyph(anchorBtn,"bookmark",18);anchorBtn.Width=44;anchorBtn.Height=46;anchorBtn.ToolTip=dirs?"Пресеты папок":"Пресеты фильтра";

@@ -51,7 +51,7 @@ partial class Studio{
  void RememberEffects(){cfg.LastAlpha=opacityBar.Value;cfg.LastPin=Topmost;cfg.LastPalette=showPalette;cfg.LastTones=showTones;if(!cfg.KeepEffects)return;cfg.LastGrid=gridSize;cfg.LastLevels=levels;cfg.LastGray=gray;cfg.LastBlur=((original?heldBlur:photo.Effect) as System.Windows.Media.Effects.BlurEffect)?.Radius??0;}
  void AddTime(){if(!loading&&(!run.Free||run.Phase==3)&&back==0){run.Extra+=cfg.ExtraTime;warning=false;Tick();Checkpoint();}}
  void ExtraMenu(Button b){
-  MenuAt(b,new[]{5,10,15,30,45,60,120,300}.Select(n=>((n==cfg.ExtraTime?"✓  ":"")+Clock(n),(Action)(()=>{cfg.ExtraTime=n;Save();}))).Append(("Своё…",()=>{var w=Dialog("Добавочное время",420,220);var box=Box(Clock(cfg.ExtraTime));w.Content=Card(T("Секунды или мин:сек"),box,B("Готово",()=>{try{cfg.ExtraTime=Duration(box.Text);Save();w.Close();}catch(Exception ex){Info(ex.Message);}},true));w.ShowDialog();})).ToArray());
+  MenuAt(b,new[]{5,10,15,30,45,60,120,300}.Select(n=>((n==cfg.ExtraTime?"✓  ":"")+Clock(n),(Action)(()=>{cfg.ExtraTime=n;Save();}))).Append(("Своё…",()=>{var w=Dialog("Добавочное время",420,220);var box=Box(Clock(cfg.ExtraTime));w.Body=Card(T("Секунды или мин:сек"),box,B("Готово",()=>{try{cfg.ExtraTime=Duration(box.Text);Save();w.Close();}catch(Exception ex){Info(ex.Message);}},true));w.ShowDialog();})).ToArray());
  }
  Slider Adjust(int value,int min,int max,Action<int> change){
   var s=new Slider{Minimum=min,Maximum=max,Value=value,Width=172,IsSnapToTickEnabled=true,TickFrequency=1,Margin=pad};

@@ -52,7 +52,7 @@ partial class Studio{
  void RestoreZip(){
   if(run!=null||busy.Count>0||identityWorking){Info("Заверши практику и дождись окончания фоновых задач.");return;}
   var pick=new Microsoft.Win32.OpenFileDialog{Filter="Резервная копия|*.zip",InitialDirectory=BackupFolder};
-  if(pick.ShowDialog()!=true||MessageBox.Show("Заменить данные из копии при следующем запуске? Текущие данные сохранятся отдельно. Приложение закроется.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+  if(pick.ShowDialog()!=true||Ask("Заменить данные из копии при следующем запуске? Текущие данные сохранятся отдельно. Приложение закроется.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
   try{var tmp=Path.Combine(Data.Home,"restore-"+Guid.NewGuid().ToString("N"));Unpack(pick.FileName,tmp);Directory.Move(tmp,Path.Combine(Data.Home,"restore-next"));Close();}catch(Exception e){Info(e.Message);}
  }
  static string preferredCache;
@@ -98,7 +98,7 @@ partial class Studio{
   if(building!=null){if(action!=0)building.Cancel();else cacheStatus.Text="Кеширование выполняется…";return;}
   var status=cacheStatus;int max=cfg.CacheGB;
   try{
-   if(action==2&&MessageBox.Show("Удалить локальные миниатюры?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+   if(action==2&&Ask("Удалить локальные миниатюры?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
    if(action==1){
     building=new();var token=building.Token;
     var paths=cfg.Folders.Where(f=>f.Enabled&&cache.ContainsKey(f.Id)).SelectMany(f=>f.Selected(cache[f.Id])).Distinct(CI).ToArray();

@@ -16,7 +16,7 @@ partial class Studio{
  void RemoveBranches(Branch[] nodes){
  if(nodes.Length==0)return;
  var what=nodes.Length==1?nodes[0].Path:"Выбрано папок: "+nodes.Length;
- if(MessageBox.Show(what+"\n\nУбрать из списка вместе с подпапками? Фото и теги сохранятся. Папку можно снова добавить через «＋ Добавить».",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+ if(Ask(what+"\n\nУбрать из списка вместе с подпапками? Фото и теги сохранятся. Папку можно снова добавить через «＋ Добавить».",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
  DropBranches(nodes);Save();UpdateCount();BuildTree();}
  void DropBranches(Branch[] nodes){
  foreach(var n in nodes){
@@ -36,7 +36,7 @@ partial class Studio{
  ("Настройки источника…",dirs.Length==1?()=>{RootOptions(n.Root);}:null));}
  void ExcludeFromLibrary(string[] files){
  if(files.Length==0)return;
- if(MessageBox.Show($"Исключить из практики {files.Length:N0} фото?\nФайлы останутся на диске и будут доступны в «Исключённых».",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
+ if(Ask($"Исключить из практики {files.Length:N0} фото?\nФайлы останутся на диске и будут доступны в «Исключённых».",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)!=MessageBoxResult.Yes)return;
  var blocked=cfg.Block.ToHashSet(CI);foreach(var f in files)if(blocked.Add(f))cfg.Block.Add(f);
  Save();selection.Clear();anchor=-1;ReloadGallery();UpdateCount();
  }

@@ -1,7 +1,4 @@
 partial class Studio{
- Window Dialog(string title,double width,double height){
- var w=new Window{Owner=this,Icon=Icon,WindowStartupLocation=WindowStartupLocation.CenterOwner,Title=title,Background=Surface(dark),Foreground=Brushes.White,Width=Math.Min(width,SystemParameters.WorkArea.Width*.97),Height=Math.Min(height,SystemParameters.WorkArea.Height*.94),MinHeight=300,MinWidth=380,FontSize=15,FontFamily=FontFamily};
- w.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;w.Close();}};return w;}
  void Theme(){
  Icon=BitmapDecoder.Create(new Uri("pack://application:,,,/GestureStudio.ico"),BitmapCreateOptions.None,BitmapCacheOption.OnLoad).Frames.OrderByDescending(x=>x.PixelWidth).First();
  var res=Application.Current.Resources;
@@ -19,7 +16,15 @@ partial class Studio{
  <Track.IncreaseRepeatButton><RepeatButton Command="Slider.IncreaseLarge" Opacity="0"/></Track.IncreaseRepeatButton>
  </Track></Grid></ControlTemplate></Setter.Value></Setter></Style>
  """);res[typeof(Slider)]=sliders;ComboTheme();
- var tips=new Style(typeof(ToolTip));tips.Setters.Add(new Setter(Control.BackgroundProperty,Surface("#303136").Clone()));tips.Setters.Add(new Setter(Control.ForegroundProperty,Brushes.White));tips.Setters.Add(new Setter(Control.BorderBrushProperty,Surface("#55575B").Clone()));tips.Setters.Add(new Setter(Control.PaddingProperty,new Thickness(9,5,9,5)));res[typeof(ToolTip)]=tips;
+ res[typeof(ToolTip)]=(Style)System.Windows.Markup.XamlReader.Parse("""
+ <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" TargetType="ToolTip">
+ <Setter Property="Foreground" Value="{DynamicResource SurfaceF1F3F6}"/>
+ <Setter Property="FontSize" Value="13"/>
+ <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="ToolTip">
+ <Border Background="{DynamicResource Surface303136}" BorderBrush="{DynamicResource Surface55575B}" BorderThickness="1" CornerRadius="7" Padding="10,6">
+ <ContentPresenter/>
+ </Border></ControlTemplate></Setter.Value></Setter></Style>
+ """);
  }
  static Brush Heat(int n){var c=accent.Color;double amount=n==0?0:n<5?.19:n<15?.33:.47;
  var bg=Surface("#303134").Color;return new SolidColorBrush(Color.FromRgb((byte)(bg.R+(c.R-bg.R)*amount),(byte)(bg.G+(c.G-bg.G)*amount),(byte)(bg.B+(c.B-bg.B)*amount)));}

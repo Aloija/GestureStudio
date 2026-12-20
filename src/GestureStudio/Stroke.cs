@@ -36,7 +36,7 @@ partial class Studio{
    void Store(){if(paintMask==0)cfg.BrushesByNumber.Remove(slot);else cfg.BrushesByNumber[slot]=paintMask;Save();PaintInspector();}
    var b=Small(mask==0?"+":k+" "+cfg.BrushNames.GetValueOrDefault(k,""),()=>{if(mask==0)Store();else{paintMask=mask;Highlights();}},mask!=0&&mask==paintMask);
    b.Padding=new Thickness(7,5,7,5);b.Margin=new Thickness(1);b.ToolTip=mask==0?"Сохранить текущий набор":Summary(mask)+" · ПКМ заменить или очистить";
-   b.MouseRightButtonUp+=(_,_)=>MenuAt(b,("Сохранить текущую кисть",Store),("Название…",()=>{var w=Dialog("Кисть "+slot,330,180);var field=Box(cfg.BrushNames.GetValueOrDefault(slot,""));field.MaxLength=18;w.Content=Card(field,Small("Сохранить",()=>{cfg.BrushNames[slot]=field.Text.Trim();w.Close();PaintInspector();},true));w.ShowDialog();}),("Освободить",()=>{cfg.BrushNames.Remove(slot);cfg.BrushesByNumber.Remove(slot);Save();PaintInspector();}));
+   b.MouseRightButtonUp+=(_,_)=>MenuAt(b,("Сохранить текущую кисть",Store),("Название…",()=>{var w=Dialog("Кисть "+slot,330,180);var field=Box(cfg.BrushNames.GetValueOrDefault(slot,""));field.MaxLength=18;w.Body=Card(field,Small("Сохранить",()=>{cfg.BrushNames[slot]=field.Text.Trim();w.Close();PaintInspector();},true));w.ShowDialog();}),("Освободить",()=>{cfg.BrushNames.Remove(slot);cfg.BrushesByNumber.Remove(slot);Save();PaintInspector();}));
    slots.Children.Add(b);
   }
   return Col(modes,Single(paintMask==0?"Выбери теги кисти":Summary(paintMask),12,muted),slots);

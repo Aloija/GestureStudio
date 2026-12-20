@@ -14,6 +14,6 @@ partial class Studio{
  using var stream=item.Open();var old=JsonSerializer.Deserialize<Settings>(stream,Data.opt);
  p=new(1,old.Log,old.Completed.Concat(old.Log.Where(x=>x.Date>old.SkipBefore).Select(x=>x.File)).Distinct(CI).ToList(),old.Star,old.Block);}
  else p=JsonSerializer.Deserialize<HistoryPack>(File.ReadAllText(open.FileName));
- if(MessageBox.Show(this,$"Добавить данные без повторов?\nДневник — {p.Diary.Count}\nНарисованные — {p.Completed.Count}\nИзбранное — {p.Favorites.Count}\nИсключения — {p.Excluded.Count}",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if(Ask(this,$"Добавить данные без повторов?\nДневник — {p.Diary.Count}\nНарисованные — {p.Completed.Count}\nИзбранное — {p.Favorites.Count}\nИсключения — {p.Excluded.Count}",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  Data.Write("before-import",cfg);MergePack(p);Save();Info("Данные объединены.");}catch(Exception ex){Info(ex.Message);}}
 }

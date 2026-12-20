@@ -23,7 +23,7 @@ partial class Studio:Window{
  static StackPanel Col(params UIElement[] a){var p=new StackPanel();foreach(var e in a)p.Children.Add(e);return p;}
  static Border Card(params UIElement[] a)=>new(){Background=Surface(panel),CornerRadius=new CornerRadius(13),Margin=new Thickness(3,6,3,6),Padding=new Thickness(13),Child=Col(a)};
  static ScrollViewer Scroll(UIElement e)=>SlimScroll(e);
- static void Info(string s)=>MessageBox.Show(s,"Gesture Studio");
+ static void Info(string s)=>Ask(s,"Gesture Studio");
  void Save(){Data.Write("settings",cfg);QueueIdentity();}
  [STAThread]public static void Main(string[] args){
  try{SetCurrentProcessExplicitAppUserModelID("GestureStudio.Desktop");if(args.Contains("--test")){Test();return;}
@@ -131,7 +131,7 @@ var main=Col(headline,summary,pair,IndexMeter(),tab,Rule(),regular,num,custom,me
  var d=new Microsoft.Win32.OpenFolderDialog{Title="Новое расположение папки"};if(d.ShowDialog()!=true)return;
  var dest=Path.TrimEndingDirectorySeparator(d.FolderName);if(CI.Equals(path,dest))return;
  
- if(MessageBox.Show($"Перенести привязки?\n{path}\n→ {dest}\nПроверь, что структура папки совпадает. Файлы не изменятся.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if(Ask($"Перенести привязки?\n{path}\n→ {dest}\nПроверь, что структура папки совпадает. Файлы не изменятся.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  Data.Write("before-move-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"),cfg);
  var mapping=new Dictionary<string,string>(CI){{path,dest}};Relocate(mapping);
  var refresh=cfg.Folders.Where(f=>Folder.Within(path,f.Path)||Folder.Within(dest,f.Path)||Folder.Within(f.Path,path)).ToArray();

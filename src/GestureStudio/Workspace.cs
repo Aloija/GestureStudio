@@ -33,13 +33,13 @@ partial class Studio{
      var choose=Small("",()=>{popup.IsOpen=false;UsePractice(p);});
      choose.Content=Single(key,14);choose.Width=240;
      choose.ToolTip=p.Mode switch{0=>p.Number+" × "+p.Time+" с",1=>"Свободно",2=>p.Mix,_=>"По памяти · "+p.Memory};
-     rows.Children.Add(Row(choose,Small("×",()=>{if(MessageBox.Show(this,"Удалить пресет «"+key+"»?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){cfg.PracticePresets.Remove(key);Save();Paint();}})));
+     rows.Children.Add(Row(choose,Small("×",()=>{if(Ask(this,"Удалить пресет «"+key+"»?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){cfg.PracticePresets.Remove(key);Save();Paint();}})));
     }
    }
    var save=Small("Сохранить",()=>{
     var k=name.Text.Trim();if(k==""){name.Focus();return;}
     try{Plan();}catch(Exception e){Info(e.Message);return;}
-    if(cfg.PracticePresets.ContainsKey(k)&&MessageBox.Show(this,"Заменить «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+    if(cfg.PracticePresets.ContainsKey(k)&&Ask(this,"Заменить «"+k+"»?",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
     Capture();cfg.PracticePresets[k]=SnapshotPractice();Save();name.Clear();Paint();
    },true);
    Paint();popup.Child=Card(T("Библиотека, фильтры и параметры занятия",14,muted),Row(name,save),scroll);popup.IsOpen=true;

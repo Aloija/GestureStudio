@@ -60,14 +60,14 @@ if(!cfg.DiaryList){
  img.Width=img.Height=Math.Max(145,cfg.ThumbSize-8);img.Margin=new Thickness(3);
  var tile=new Grid{Width=img.Width+8,Height=img.Height+8,Background=Surface("#1C1D20"),Margin=new Thickness(4),Cursor=Cursors.Hand,ToolTip=HistoryTip(x.File)};
  tile.Children.Add(img);
- var pickDiary=CheckEntry(x);var actionRow=Row(pickDiary,I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",()=>{if(MessageBox.Show("Убрать запись из дневника?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){log.Remove(x);Save();Diary(day);}}));foreach(Button btn in actionRow.Children){btn.Width=30;btn.Margin=new Thickness(1);btn.Padding=new Thickness(2);}var actionsBox=Tray(actionRow);
+ var pickDiary=CheckEntry(x);var actionRow=Row(pickDiary,I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",()=>{if(Ask("Убрать запись из дневника?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){log.Remove(x);Save();Diary(day);}}));foreach(Button btn in actionRow.Children){btn.Width=30;btn.Margin=new Thickness(1);btn.Padding=new Thickness(2);}var actionsBox=Tray(actionRow);
  actionsBox.VerticalAlignment=VerticalAlignment.Bottom;actionsBox.Visibility=Visibility.Hidden;tile.Children.Add(actionsBox);
  tile.MouseEnter+=(_,_)=>actionsBox.Visibility=Visibility.Visible;tile.MouseLeave+=(_,_)=>actionsBox.Visibility=picks.Contains(x.File)?Visibility.Visible:Visibility.Hidden;
- img.MouseLeftButtonUp+=async(_,_)=>{var w=Dialog(Path.GetFileName(x.File),840,800);var full=new Image{Stretch=Stretch.Uniform,Source=img.Source};w.Content=full;w.Show();try{full.Source=await Task.Run(()=>Data.Decode(x.File,2000));}catch{w.Close();Info("Фото недоступно.");}};
+ img.MouseLeftButtonUp+=async(_,_)=>{var w=Dialog(Path.GetFileName(x.File),840,800);var full=new Image{Stretch=Stretch.Uniform,Source=img.Source};w.Body=full;w.Show();try{full.Source=await Task.Run(()=>Data.Decode(x.File,2000));}catch{w.Close();Info("Фото недоступно.");}};
  list.Children.Add(tile);continue;}
  var row=new Grid{Height=50};foreach(var w in new[]{new GridLength(58),new GridLength(62),new GridLength(1,GridUnitType.Star),new GridLength(144)})row.ColumnDefinitions.Add(new(){Width=w});
  var time=T(Clock(x.Seconds),13);time.Margin=new Thickness(4,0,4,0);Grid.SetColumn(time,1);var name=Single(Path.GetFileName(x.File),13);name.ToolTip=x.File+"\n"+string.Join("\n",log.Where(t=>t.File==x.File).Select(t=>t.Date.ToString("dd.MM.yyyy HH:mm")+"  "+Clock(t.Seconds)));Grid.SetColumn(name,2);
- var actions=Row(CheckEntry(x),I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",()=>{if(MessageBox.Show("Убрать запись из дневника?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){log.Remove(x);Save();Diary(day);}}));
+ var actions=Row(CheckEntry(x),I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",()=>{if(Ask("Убрать запись из дневника?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){log.Remove(x);Save();Diary(day);}}));
  foreach(Button b in actions.Children){b.Width=32;b.Height=32;b.Margin=new Thickness(2);b.Padding=new Thickness(3);}
  actions.VerticalAlignment=VerticalAlignment.Center;actions.HorizontalAlignment=HorizontalAlignment.Right;Grid.SetColumn(actions,3);
  row.Children.Add(img);row.Children.Add(time);row.Children.Add(name);row.Children.Add(actions);

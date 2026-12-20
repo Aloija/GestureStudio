@@ -59,7 +59,7 @@ partial class Studio{
  var plan=PlanTagImport(p);var imported=new Dictionary<string,Mask>(CI);
  foreach(var pair in p.Tags){var value=UpgradeRule(pair.Value,p.TagVersion);if(p.TagVersion>=5)value=RemapImportedRule(value,plan.map);imported.TryAdd(MapPath(pair.Key,moves),MergeObsoleteRule(value));}
  int conflicts=imported.Count(x=>cfg.Tags.TryGetValue(x.Key,out var value)&&value!=x.Value);
- bool overwrite=false;if(conflicts>0){var q=MessageBox.Show(w,$"Конфликтов: {conflicts:N0}.\nЗаменить существующие правила импортированными?\nДа — заменить; нет — сохранить местные.",Title,MessageBoxButton.YesNoCancel);if(q==MessageBoxResult.Cancel)return;overwrite=q==MessageBoxResult.Yes;}
+ bool overwrite=false;if(conflicts>0){var q=Ask(w,$"Конфликтов: {conflicts:N0}.\nЗаменить существующие правила импортированными?",Title,MessageBoxButton.YesNoCancel,yes:"Заменить",no:"Оставить местные");if(q==MessageBoxResult.Cancel)return;overwrite=q==MessageBoxResult.Yes;}
  Data.Write("before-tags-import-"+DateTime.Now.ToString("yyyyMMdd-HHmmssfff"),cfg);
  cfg.UserGroups=plan.groups;cfg.UserTags=plan.tags;cfg.NextTagSlot=plan.next;BuildTaxonomy();
  foreach(var kv in imported)if(overwrite||!cfg.Tags.ContainsKey(kv.Key))cfg.Tags[kv.Key]=kv.Value;
@@ -72,11 +72,11 @@ partial class Studio{
  Save();Info($"Разметка импортирована: {imported.Count:N0} правил. Добавлено источников: {added}.");}
  catch(Exception ex){Info(ex.Message);}}
  var body=Col(T("Сопоставление папок",22),T("Укажи новое расположение каждого источника. Сохрани прежний путь, если папка находится там же.",14,muted),scroll,Row(B("Отмена",w.Close),B("Импортировать",Commit,true)));
- body.Margin=new Thickness(14);w.Content=body;w.ShowDialog();}
+ body.Margin=new Thickness(14);w.Body=body;w.ShowDialog();}
  catch(Exception ex){Info(ex.Message);}}
  async void RecoverAll(){
  if(busy.Count!=0||identityWorking||run!=null){Info("Дождись завершения фоновой обработки и сессии.");return;}
- if(MessageBox.Show(this,"Проверить все проиндексированные файлы по сохранённым отпечаткам? На сетевом диске это может занять время.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if(Ask(this,"Проверить все проиндексированные файлы по сохранённым отпечаткам? На сетевом диске это может занять время.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  var candidates=cache.Values.SelectMany(x=>x).ToArray();if(candidates.Length==0){Info("Сначала загрузи каталог.");return;}
  var count=await Recover(candidates);Info("Восстановлено привязок: "+count+".");}
 }

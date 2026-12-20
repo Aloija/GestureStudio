@@ -8,11 +8,11 @@ partial class Studio{
  System.Threading.CancellationTokenSource fullHash;
  async void RememberAll(){
  if(identityWorking||busy.Count!=0||run!=null){Info("Дождись завершения текущей работы.");return;}
- if(MessageBox.Show(this,"Сохранить отпечатки всех проиндексированных фото? Придётся прочитать оригиналы один раз. На сетевом диске это может занять много времени. Процесс можно остановить.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
+ if(Ask(this,"Сохранить отпечатки всех проиндексированных фото? Придётся прочитать оригиналы один раз. На сетевом диске это может занять много времени. Процесс можно остановить.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  var paths=cache.Values.SelectMany(x=>x).Distinct(CI).Where(p=>!cfg.Fingerprints.ContainsKey(p)).ToArray();if(paths.Length==0){Info("Все загруженные фото уже имеют отпечатки.");return;}
  identityWorking=true;fullHash=new();var token=fullHash.Token;
  var w=Dialog("Отпечатки библиотеки",480,220);var stat=T("Подготовка…",16);var progress=new ProgressBar{Minimum=0,Maximum=paths.Length,Height=7,Foreground=accent,Margin=new Thickness(10)};
- var stop=B("Остановить",()=>fullHash.Cancel());w.Content=Col(stat,progress,stop);w.Closing+=(_,e)=>{if(identityWorking){e.Cancel=true;fullHash.Cancel();}};w.Show();
+ var stop=B("Остановить",()=>fullHash.Cancel());w.Body=Col(stat,progress,stop);w.Closing+=(_,e)=>{if(identityWorking){e.Cancel=true;fullHash.Cancel();}};w.Show();
  int count=0,failed=0;
  try{for(int i=0;i<paths.Length&&!token.IsCancellationRequested;i+=256){
  var batch=paths.Skip(i).Take(256).ToArray();

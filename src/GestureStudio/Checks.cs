@@ -1,5 +1,6 @@
 partial class Studio{
  void CheckLibrary(Folder folder,string path,Action<string> render){
+ CheckDialogs();
  busy.Add("demo");scanState["demo"]=(1320,21,false);UpdateMeter();
  if(scanPanel.Visibility!=Visibility.Visible||!scanLabel.Text.Contains("21 папок"))throw new Exception("progress");
  busy.Remove("demo");scanState.Remove("demo");UpdateMeter();if(scanPanel.Visibility!=Visibility.Collapsed)throw new Exception("meter remains");

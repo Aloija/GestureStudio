@@ -18,8 +18,8 @@ partial class Studio{
  bool resume=run!=null&&!paused;if(run!=null){paused=true;Tick();}else Capture();
  var w=this;var prior=shell;var oldCaption=caption;
  var vol=new Slider{Minimum=0,Maximum=1,Value=cfg.Volume,Width=145,VerticalAlignment=VerticalAlignment.Center};vol.ValueChanged+=(_,_)=>cfg.Volume=vol.Value;
- var clear=B("Очистить дневник…",()=>{if(MessageBox.Show(w,"Удалить все записи и статистику? Список уже нарисованных, избранное и фото сохранятся. Для копии сначала сделай экспорт.",Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes){ClearJournal();MessageBox.Show(w,"Дневник очищен.");}});
- var reset=B("Сбросить список нарисованных…",()=>{if(MessageBox.Show(w,"Разрешить повтор всех нарисованных фото? Дневник сохранится.",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){cfg.Completed.Clear();cfg.SkipBefore=DateTime.Now;Save();}});
+ var clear=B("Очистить дневник…",()=>{if(Ask(w,"Удалить все записи и статистику? Список уже нарисованных, избранное и фото сохранятся. Для копии сначала сделай экспорт.",Title,MessageBoxButton.YesNo,MessageBoxImage.Warning,MessageBoxResult.No)==MessageBoxResult.Yes){ClearJournal();Ask(w,"Дневник очищен.");}});
+ var reset=B("Сбросить список нарисованных…",()=>{if(Ask(w,"Разрешить повтор всех нарисованных фото? Дневник сохранится.",Title,MessageBoxButton.YesNo,MessageBoxImage.Question,MessageBoxResult.No)==MessageBoxResult.Yes){cfg.Completed.Clear();cfg.SkipBefore=DateTime.Now;Save();}});
 
 var general=Appearance();
  var audio=Col(Row(C("Звук",cfg.Sound,v=>{cfg.Sound=v;if(run!=null)SoundLabel();}),vol,B("Проверить",()=>Beep(true))),Row(C("Предупреждать заранее",cfg.Warn,v=>cfg.Warn=v),ChoiceSeconds(cfg.WarnSeconds,1,30,n=>cfg.WarnSeconds=n)),C("Звук начала перерыва",cfg.SoundAtStart,v=>cfg.SoundAtStart=v),C("Звук окончания перерыва",cfg.BreakSound,v=>cfg.BreakSound=v),Row(T("Сигнал"),Choose(new[]{"Обычный","Низкий","Высокий"},cfg.Voice,n=>cfg.Voice=n)));

@@ -4,16 +4,38 @@ partial class Studio{
  void CheckPractice(Action<string> render){
   var old=photo.Source;
   var beforeRule=cfg.Tags.GetValueOrDefault(current);var wasPaused=paused;
+  var parentPath=Path.GetDirectoryName(current);
+  var parentRule=cfg.Tags.GetValueOrDefault(parentPath);
+  cfg.Tags[parentPath]=Bit(11)|Bit(7);cfg.Tags.Remove(current);resolved.Clear();
   TagCurrent();
   if(closeDraft==null||!paused)throw new Exception("Session draft");
   var draft=(Grid)sessionLayer.Children[1];var body=(DockPanel)((Border)draft.Children[0]).Child;
-  var buttons=((WrapPanel)body.Children[3]).Children.OfType<Button>().ToArray();
+  var buttons=((WrapPanel)body.Children[2]).Children.OfType<Button>().ToArray();
+  void ClickPortrait(){
+   var rows=(StackPanel)((ScrollViewer)body.Children[3]).Content;
+   var tag=rows.Children.OfType<StackPanel>().SelectMany(group=>group.Children.OfType<DockPanel>())
+    .SelectMany(line=>line.Children.OfType<WrapPanel>()).SelectMany(row=>row.Children.OfType<Border>())
+    .Select(border=>border.Child).OfType<Button>().First(b=>b.Content is WrapPanel p&&p.Children[1] is TextBlock t&&t.Text.Trim()==names[0]);
+   tag.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  }
+  var types=Bit(0)|Bit(7);
+  ClickPortrait();
+  if((Effective(current)&types)!=Bit(0)||Apply(Bit(0),Bit(7))!=Bit(7))throw new Exception("Reference type conflict");
+  render("portrait-tags.png");
+  ClickPortrait();
+  if((RuleOff(cfg.Tags[current])&Bit(0))==0)throw new Exception("Portrait exclusion");
+  ClickPortrait();
+  if(cfg.Tags.ContainsKey(current)||(Effective(current)&types)!=Bit(7))throw new Exception("Portrait reset");
   buttons[1].RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
   Keyboard.ClearFocus();render("draft.png");
   if(closeDraft==null||!paused||cfg.Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Draft autosave");
-  closeDraft();
+  TestOutsideClick(body);
+  if(closeDraft==null)throw new Exception("Tag panel closed on inside click");
+  TestOutsideClick(draft);
+
   if(Data.Read<Settings>("settings").Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Tag persistence");
   if(closeDraft!=null||paused!=wasPaused||cfg.Tags.GetValueOrDefault(current)!=RemoveBits(AllTags))throw new Exception("Draft commit");
+  if(parentRule==0)cfg.Tags.Remove(parentPath);else cfg.Tags[parentPath]=parentRule;
   if(beforeRule==0)cfg.Tags.Remove(current);else cfg.Tags[current]=beforeRule;
   resolved.Clear();
   var oldCountdown=countdownLeft;var beforeTime=run.Elapsed;countdownLeft=3;watch.Restart();Tick();

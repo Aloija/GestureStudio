@@ -5,7 +5,7 @@ partial class Studio{
  var dock=new DockPanel();
 excludedTab=Small("",()=>{});
 var bar=Navigation(hidden?4:3);
-Put(dock,bar,Dock.Top);dock.Children.Add(Gallery());Page(dock);ReloadGallery();}
+dock.Children.Add(Gallery());Page(dock,bar);ReloadGallery();}
  void Export(){
  var d=new Microsoft.Win32.SaveFileDialog{FileName="GestureStudio-"+DateTime.Now.ToString("yyyyMMdd")+".zip",Filter="ZIP|*.zip"};
  if(d.ShowDialog()!=true)return;try{Save();using var stream=File.Create(d.FileName);using var zip=new ZipArchive(stream,ZipArchiveMode.Create);
@@ -83,9 +83,9 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  Put(header,more,Dock.Right);header.Children.Add(title);
  var layout=new DockPanel();Put(layout,dates,Dock.Left);layout.Children.Add(body);
  var content=Col(header,Card(stats),details,layout);content.MaxWidth=1040;content.Margin=new Thickness(14,4,14,18);
- var dock=new DockPanel();Put(dock,bar,Dock.Top);dock.Children.Add(Scroll(content));
+ var dock=new DockPanel();dock.Children.Add(Scroll(content));
  dock.SizeChanged+=(_,_)=>{bool narrow=dock.ActualWidth<805;DockPanel.SetDock(dates,narrow?Dock.Top:Dock.Left);dates.HorizontalAlignment=narrow?HorizontalAlignment.Center:HorizontalAlignment.Left;stats.Rows=narrow?2:1;};
- Page(dock);}
+ Page(dock,bar);}
  static System.Threading.SemaphoreSlim thumbs=new(3);
  static void Test(){
  string root=Path.Combine(Environment.CurrentDirectory,"trial-"+Guid.NewGuid().ToString("N"));Data.Home=root;
@@ -97,7 +97,7 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  var app=new Application();System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());var s=new Studio();s.cfg.Folders.Add(folder);s.cache[folder.Id]=list;s.Refresh();s.Capture();
  void Render(string file){var el=(FrameworkElement)s.Content;el.Measure(new Size(1000,720));el.Arrange(new Rect(0,0,1000,720));el.UpdateLayout();var bmp=new RenderTargetBitmap(1000,720,96,96,PixelFormats.Pbgra32);bmp.Render(el);if(file=="overlay.png"){byte[] pixel=new byte[4];bmp.CopyPixels(new Int32Rect(20,15,1,1),pixel,4,0);if(Math.Abs(pixel[3]-140)>2)throw new Exception("alpha "+pixel[3]);}var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using var fs=File.Create(file);png.Save(fs);}
  Rect NavBounds(){
-  var bar=(FrameworkElement)((DockPanel)s.shell.Children[1]).Children[0];
+  var bar=(FrameworkElement)((DockPanel)s.caption.Child).Children[^1];
   return new Rect(bar.TranslatePoint(new Point(),s.shell),bar.RenderSize);
  }
  Render("home.png");var navBounds=NavBounds();s.CheckAppearance(Render);s.CheckLayout(Render);s.CheckNameTags();s.CheckNew(path,Render);s.Manage();s.active=s.roots.Single().Children.Single();s.ReloadGallery();Render("library.png");

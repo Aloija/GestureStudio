@@ -4,14 +4,14 @@ partial class Studio{
   var bar=new StackPanel{Orientation=Orientation.Horizontal,HorizontalAlignment=HorizontalAlignment.Center};var captions=new List<TextBlock>();
   void Link(int id,string icon,string text,Action open){
    var b=B("",()=>{if(id==active)return;exitOptions?.Invoke();Capture();Save();open();});
-   b.ToolTip=text;b.Padding=new Thickness(10,9,10,9);
+   b.ToolTip=text;b.Padding=new Thickness(8,6,8,6);b.Margin=new Thickness(2);
    var label=new TextBlock{Text=text,Margin=new Thickness(7,0,0,0)};captions.Add(label);
    b.Content=new StackPanel{Orientation=Orientation.Horizontal,Children={Glyph(b,icon,18),label}};
    b.Background=id==active?Surface("#37393E"):Brushes.Transparent;b.Foreground=id==active?accentText:Surface("#EEEFF1");bar.Children.Add(b);
   }
   Link(0,"clock","Практика",Home);Link(1,"folder","Библиотека",Manage);Link(2,"book","Дневник",()=>Diary());
   Link(3,"heart","Избранное",()=>Lists());Link(4,"exclude","Исключённые",()=>Lists(true));Link(5,"gear","Настройки",Options);
-  var host=new Border{Child=FitPage(bar),BorderBrush=Surface("#37383C"),BorderThickness=new Thickness(0,0,0,1),Margin=new Thickness(0,0,0,10)};
+  var host=new Border{Child=FitPage(bar),Margin=new Thickness(8,0,8,0)};
   bar.Measure(new Size(double.PositiveInfinity,double.PositiveInfinity));var needed=bar.DesiredSize.Width+12;
   host.SizeChanged+=(_,_)=>{foreach(var label in captions)label.Visibility=host.ActualWidth<needed?Visibility.Collapsed:Visibility.Visible;};
   return host;

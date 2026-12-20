@@ -60,10 +60,10 @@ partial class Studio{
   exitOptions=()=>{exitOptions=null;recording=null;Save();shell=prior;caption=oldCaption;Content=shell;ScaleInterface();
    if(run!=null){ApplyRails();PaintPractice();DrawGrid();DrawScale();SetBG();if(resume){paused=false;watch.Restart();Tick();}}
    else if(managing){if(collection==0)BuildTree();else ReloadGallery();}else if(folders!=null)Home();else Diary(diaryDate);};
-  var root=new DockPanel();if(run==null)Put(root,Navigation(5),Dock.Top);
+  var root=new DockPanel();
   var content=new DockPanel{MaxWidth=920,Margin=new Thickness(18,4,18,8)};
   Put(content,T("Настройки",25),Dock.Top);var done=B("Готово",()=>exitOptions(),true);done.HorizontalAlignment=HorizontalAlignment.Right;Put(content,done,Dock.Bottom);
-  Put(content,Scroll(tabs),Dock.Left);content.Children.Add(Scroll(area));root.Children.Add(content);Page(root);
+  Put(content,Scroll(tabs),Dock.Left);content.Children.Add(Scroll(area));root.Children.Add(content);Page(root,run==null?Navigation(5):null);
  }
  DateTime? diaryDate;
  void StartFiles(IEnumerable<string> photos){

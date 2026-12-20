@@ -27,7 +27,7 @@ partial class Studio{
  static GroupDef G(string id,string label,bool single,int[] tags,int[] subjects=null,int requires=-1)=>new(id,label,single,tags,subjects==null?Array.Empty<string>():Keys(subjects),requires<0?null:BuiltKey(requires));
  static GroupDef[] BuiltGroups()=>new[]{
  G("subject","Основная категория",false,new[]{11,1,2,10,12,30}),
- G("reference","Тип референса",false,new[]{7,0},new[]{11,1}),
+ G("reference","Тип референса",true,new[]{7,0},new[]{11,1}),
  G("body","Части тела",false,new[]{9,8,19,31,32,33,56,57,58},new[]{11,1}),
  G("clothes","Одежда",true,new[]{4,3},new[]{11}),
  G("gender","Пол / группа",true,new[]{5,6,13},new[]{11}),

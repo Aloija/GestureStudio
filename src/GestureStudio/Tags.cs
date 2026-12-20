@@ -46,7 +46,18 @@ partial class Studio{
  void TagTextFilter(){if(filterLabel==null)return;filterLabel.Text=FilterName();if((cfg.Filter&subjectBits)==0){if(cfg.Filter!=0)TagText(filterLabel,cfg.Filter);else if(cfg.Deny!=0)filterLabel.Text="";if(cfg.Deny!=0){if(cfg.Filter!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run("  |  "){Foreground=Surface(muted)});filterLabel.Inlines.Add(new System.Windows.Documents.Run(Summary(cfg.Deny)){Foreground=Surface(muted),TextDecorations=TextDecorations.Strikethrough});}}else{
  filterLabel.Inlines.Clear();bool first=true;foreach(int i in groups[0].Where(i=>(cfg.Filter&Bit(i))!=0)){if(!first)filterLabel.Inlines.Add(new System.Windows.Documents.Run("  |  "){Foreground=Surface(muted)});first=false;filterLabel.Inlines.Add(new System.Windows.Documents.Run(names[i]){Foreground=accentText,FontWeight=FontWeights.SemiBold});var c=MainClause(i);if(c.Include!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run(": "+Summary(c.Include)){Foreground=Surface(muted)});if(c.Exclude!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run(" · "+Summary(c.Exclude)){Foreground=Surface(muted),TextDecorations=TextDecorations.Strikethrough});if((c.Required|c.Missing)!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run(Conditions(c)));}
  if(cfg.Deny!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run("  |  "+Summary(cfg.Deny)){Foreground=Surface(muted),TextDecorations=TextDecorations.Strikethrough});}filterLabel.ToolTip=FilterName();}
- Grid sessionLayer; Action closeDraft;
+ Grid sessionLayer; Action closeDraft;Border draftCard;
+ void DismissTagsOutside(object sender,MouseButtonEventArgs e){
+  if(e.ChangedButton!=MouseButton.Left||e.OriginalSource is not DependencyObject source)return;
+  bool Inside(UIElement element)=>element!=null&&(element==source||element.IsAncestorOf(source));
+  if(closeDraft!=null&&draftCard!=null&&shell.IsAncestorOf(draftCard)){
+   if(!Inside(draftCard)){e.Handled=true;closeDraft();}
+   return;
+  }
+  if(inspector?.Visibility!=Visibility.Visible||filtering||!shell.IsAncestorOf(inspector))return;
+  if(Inside(inspector)||Inside(grip)||Inside(folderTag)||brushMode&&Inside(viewport))return;
+  CloseInspector();
+ }
  void TagCurrent(){
   if(closeDraft!=null)return;
   if(loading||current==null||run==null||run.Phase==3)return;
@@ -68,12 +79,12 @@ partial class Studio{
    Flush();
    if(!inline){popup.IsOpen=false;return;}
    if(!layer.Children.Contains(blocker))return;
-   layer.Children.Remove(blocker);closeDraft=null;layer.Children[0].IsEnabled=true;
+   layer.Children.Remove(blocker);closeDraft=null;draftCard=null;layer.Children[0].IsEnabled=true;
    Focus();finished?.Invoke();
   }
   var panel=new TagPanelState();var title=new DockPanel();
-  Put(title,Small("×",ClosePanel),Dock.Right);title.Children.Add(T("Разметка",18));Put(body,title,Dock.Top);
-  Put(body,Single(Path.GetFileName(path),13,muted),Dock.Top);
+  Put(title,Small("×",ClosePanel),Dock.Right);Put(title,T("Разметка",16),Dock.Left);
+  title.Children.Add(Single(Path.GetFileName(path),13,muted));Put(body,title,Dock.Top);
   var parent=FolderMask(Path.GetDirectoryName(path));var rule=cfg.Tags.GetValueOrDefault(path);
   void Change(Mask next){
    if(next==rule)return;
@@ -91,6 +102,8 @@ partial class Studio{
     bool inherited=on&&(RuleOn(rule)&bit)==0;
     Mark(b,on&&!inherited);
     if(inherited)b.ToolTip=OriginOf(path,i);
+    else if((RuleOff(rule)&bit)!=0)b.ToolTip="Снят вручную · нажми, чтобы сбросить";
+    else if(on)b.ToolTip="Назначен вручную · нажми, чтобы снять";
     if(!on&&(RuleOff(rule)&bit)!=0)((TextBlock)((WrapPanel)b.Content).Children[1]).TextDecorations=TextDecorations.Strikethrough;
     return new Border{Child=b,BorderThickness=new Thickness(1),BorderBrush=inherited?accent:Brushes.Transparent,CornerRadius=new CornerRadius(6)};
    },Paint);
@@ -99,8 +112,8 @@ partial class Studio{
   Put(body,Row(Small("Наследовать",()=>Change(0)),Small("Без тегов",()=>Change(RemoveBits(AllTags)))),Dock.Bottom);
   body.Children.Add(SlimScroll(panel.Rows));Paint();
   if(inline){
-   body.Height=double.NaN;body.MaxHeight=710;
-   var card=MenuPanel(body);card.HorizontalAlignment=HorizontalAlignment.Right;card.Margin=new Thickness(10);
+   body.Height=double.NaN;
+   var card=draftCard=MenuPanel(body);card.HorizontalAlignment=HorizontalAlignment.Right;card.Margin=new Thickness(6,2,6,6);
    blocker.Children.Add(card);layer.Children[0].IsEnabled=false;layer.Children.Add(blocker);
    closeDraft=ClosePanel;panel.Query.Focus();return;
   }

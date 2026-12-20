@@ -1,4 +1,7 @@
 partial class Studio{
+ static void TestOutsideClick(UIElement target){
+  target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left){RoutedEvent=Mouse.PreviewMouseDownEvent});
+ }
  void CheckLibrary(Folder folder,string path,Action<string> render){
  CheckDialogs();
  Mask originalRule=Bit(8);var tagRule=originalRule;
@@ -49,7 +52,14 @@ partial class Studio{
  cache[folder.Id]=files;directories[folder.Id]=savedDirs;Refresh();
  if(active?.Key!=savedKey||folderTargets?.Single()!=sub||expanded.Contains(savedKey)||shownDirs.Any(n=>n.Path==nested))throw new Exception("Restored library tree");
  branch=active;
- CloseInspector();render("tree-test.png");InspectTags(new[]{sub});render("inspector.png");brushMode=true;folderTargets=null;paintMask=256;selectStroke=false;brushAction=1;stroke=new(CI){files[0]};FinishStroke();if((Effective(files[0])&256)==0)throw new Exception("stamp");brushAction=2;stroke=new(CI){files[0]};FinishStroke();brushAction=1;if((Effective(files[0])&256)!=0)throw new Exception("unstamp");CloseInspector();
+ CloseInspector();render("tree-test.png");InspectTags(new[]{sub});render("inspector.png");
+ TestOutsideClick(editor);
+ if(inspector.Visibility!=Visibility.Visible)throw new Exception("Inside inspector");
+ TestOutsideClick(treeView);
+ if(inspector.Visibility!=Visibility.Collapsed)throw new Exception("Outside inspector");
+ InspectTags();brushMode=true;TestOutsideClick(viewport);
+ if(!brushMode||inspector.Visibility!=Visibility.Visible)throw new Exception("Brush closed on gallery");
+ folderTargets=null;paintMask=256;selectStroke=false;brushAction=1;stroke=new(CI){files[0]};FinishStroke();if((Effective(files[0])&256)==0)throw new Exception("stamp");brushAction=2;stroke=new(CI){files[0]};FinishStroke();brushAction=1;if((Effective(files[0])&256)!=0)throw new Exception("unstamp");CloseInspector();
  DropBranches(new[]{branch});BuildTree();roots.Single().Select(true);BuildTree();
  if(roots.Single().Count!=6000||folder.Selected(files).Count()!=6000||Flatten(roots.Single()).Any(n=>n.Path==sub))throw new Exception("hidden folder");
  Add(sub);if(roots.Single().Count!=10000||folder.Selected(files).Count()!=10000||FolderMask(sub)==0||cfg.Folders.Count!=1)throw new Exception("restore folder");

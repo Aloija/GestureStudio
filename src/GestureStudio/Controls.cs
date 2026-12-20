@@ -44,11 +44,18 @@ SettingsPage(general,audio,diary,files,prior,oldCaption,resume);
  }
  void Maximize()=>WindowState=WindowState==WindowState.Maximized?WindowState.Normal:WindowState.Maximized;
  DockPanel shell;Border caption;
- void Page(UIElement page){
+ void Page(UIElement page,FrameworkElement navigation=null){
  shell=new DockPanel{Background=Surface(dark),LastChildFill=true};
+ shell.PreviewMouseDown+=DismissTagsOutside;
  var actions=Row(ToolButton("−","Свернуть",()=>WindowState=WindowState.Minimized),ToolButton("□","Развернуть",Maximize),ToolButton("×","Закрыть",Close));
  var line=new DockPanel();DockPanel.SetDock(actions,Dock.Right);line.Children.Add(actions);line.Children.Add(new Image{Source=Icon,Width=22,Height=22,Margin=new Thickness(9,0,2,0)});var name=T("Gesture Studio",14,mint);line.Children.Add(name);
+ if(navigation!=null){
+  name.Visibility=Visibility.Collapsed;
+  line.SizeChanged+=(_,e)=>name.Visibility=e.NewSize.Width>=955?Visibility.Visible:Visibility.Collapsed;
+  line.Children.Add(navigation);
+ }
  caption=new Border{Child=line,Background=Surface("#232426"),Padding=new Thickness(4,3,5,0),Visibility=fullscreen?Visibility.Collapsed:Visibility.Visible};
+ if(navigation!=null)caption.Margin=new Thickness(0,0,0,5);
  caption.MouseLeftButtonDown+=(_,e)=>{if(e.Handled||e.LeftButton!=MouseButtonState.Pressed)return;if(e.ClickCount==2)Maximize();else DragMove();};
  DockPanel.SetDock(caption,Dock.Top);shell.Children.Add(caption);shell.Children.Add(page);Content=shell;ScaleInterface();
  }

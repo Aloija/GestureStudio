@@ -86,7 +86,7 @@ partial class Studio{
  ["gear"]="M10,2 H14 L15,5 18,6 21,6 23,10 20,12 21,16 19,19 16,18 14,22 10,22 8,18 5,19 2,16 4,12 1,10 3,6 6,6 9,5Z M8,12 A4,4 0 1 1 16,12 A4,4 0 1 1 8,12",
  ["sound"]="M2,9 H6 L12,4 V20 L6,15 H2 Z M16,8 Q20,12 16,16 M19,5 Q26,12 19,19",
  ["overlay"]="M2,2 H16 V16 H2 Z M8,8 H22 V22 H8Z",
- ["exit"]="M5,5 L19,19 M19,5 L5,19",["plus"]="M3,12 H21 M12,3 V21",["minus"]="M3,12 H21"};
+ ["brush"]="M9,14 L18,3 Q21,0 22,4 L12,17 M9,14 Q5,13 5,17 Q5,20 2,21 Q13,23 12,17 Z",["exit"]="M5,5 L19,19 M19,5 L5,19",["plus"]="M3,12 H21 M12,3 V21",["minus"]="M3,12 H21"};
  static FrameworkElement Glyph(Button b,string key,double size=21){
  var p=new System.Windows.Shapes.Path{Data=Geometry.Parse(paths[key]),StrokeThickness=key=="pause"?3:1.55,StrokeLineJoin=PenLineJoin.Round,StrokeStartLineCap=PenLineCap.Round,StrokeEndLineCap=PenLineCap.Round};
  p.SetBinding(System.Windows.Shapes.Shape.StrokeProperty,new System.Windows.Data.Binding("Foreground"){Source=b});

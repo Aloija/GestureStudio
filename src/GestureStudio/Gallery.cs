@@ -81,24 +81,33 @@ partial class Studio{
   else{fileSearch.Visibility=Visibility.Visible;fileSearch.Focus();}
  });
  otherFilter=I("filter","Фильтры",()=>OtherFilters(otherFilter));
- var strip=Row(folderTag,otherFilter);
+ var strip=new StackPanel{Orientation=Orientation.Horizontal};strip.Children.Add(folderTag);strip.Children.Add(otherFilter);
  activeTags=Row();resetGallery=Small("×",()=>{ClearGalleryTags();RefreshLabels();Refilter();});strip.Children.Add(resetGallery);RefreshLabels();
  string SortTip()=>"Сортировка · "+new[]{"Исходный порядок","По тегам","Сначала без тегов"}[sorting];
  Button orderBtn=null;orderBtn=I("sort",SortTip(),()=>Context("Сортировка",(MenuState("Исходный порядок",sorting==0),()=>Sort(0)),(MenuState("По тегам",sorting==1),()=>Sort(1)),(MenuState("Сначала без тегов",sorting==2),()=>Sort(2))));
  void Sort(int n){sorting=n;orderBtn.ToolTip=SortTip();Refilter();}
- strip.Children.Add(orderBtn);strip.Children.Add(icon);strip.Children.Add(fileSearch);
- if(collection==0)strip.Children.Add(C("Подпапки",includeChildren,v=>{includeChildren=v;Refilter();}));
+ strip.Children.Add(orderBtn);strip.Children.Add(icon);fileSearch.Width=double.NaN;
+ if(collection==0){var toggle=C("Подпапки",includeChildren,v=>{includeChildren=v;Refilter();});toggle.Margin=new Thickness(5,0,5,0);toggle.FontSize=13;strip.Children.Add(toggle);}
  pageText=T("",13,muted);selectedText=T("",13,mint);clearBatch=Small("Снять",()=>{selection.Clear();anchor=-1;Highlights();});
  location=LabelIcon("Открыть расположение",()=>{if(selection.Count==1)Reveal(selection.First());else if(active!=null)Reveal(active.Path);});location.Content=Glyph(location,"folder",17);
  restorePhoto=Small("Вернуть в практику",()=>{cfg.Block.RemoveAll(selection.Contains);Save();selection.Clear();anchor=-1;excludedTab.Content=$"Исключённые   {cfg.Block.Count}";ReloadGallery();},true);
  restorePhoto.Visibility=collection==2?Visibility.Visible:Visibility.Collapsed;
  var pick=new WrapPanel{VerticalAlignment=VerticalAlignment.Center};batchButtons=pick;foreach(var el in new UIElement[]{selectedText,clearBatch,restorePhoto})pick.Children.Add(el);pick.Children.Add(I("play","Рисовать выбранные",()=>StartFiles(selection)));if(collection==1)pick.Children.Add(Small("Убрать из избранного",()=>{cfg.Star.RemoveAll(selection.Contains);selection.Clear();Save();ReloadGallery();}));
- var pages=Row(Small("Все",AllPhotos),pageText,T("Размер",13,muted),size);
+ var pages=new StackPanel{Orientation=Orientation.Horizontal};
 var help=Small("?",()=>Info("Клик — выбор · Протянуть — выделить несколько · Shift — диапазон · Двойной клик — просмотр · ПКМ — меню"));help.ToolTip="Клик — выбор · Протянуть — выделить несколько · Shift — диапазон · Двойной клик — просмотр · ПКМ — меню";
  pages.Children.Add(I("grid","Подписи миниатюр",()=>MenuAt(pages,new[]{"Только фото","Имена","Имена и теги"}.Select((name,j)=>(MenuState(name,cfg.PreviewLabels==j),(Action)(()=>{cfg.PreviewLabels=j;DrawGallery();}))).ToArray())));
  pages.Children.Add(help);
  strip.Children.Add(location);
- var lower=Row(strip,pages,pick);Put(panelRight,Col(activeTags,lower),Dock.Bottom);
+ strip.Children.Add(Small("Все",AllPhotos));strip.Children.Add(pageText);
+ foreach(var b in strip.Children.OfType<Button>().Concat(pages.Children.OfType<Button>())){
+  b.Width=b.Content is string title&&title=="Все"?42:30;b.Height=30;b.Margin=new Thickness(1);b.Padding=new Thickness(2);
+ }
+ pageText.Margin=new Thickness(5,0,5,0);pageText.TextWrapping=TextWrapping.NoWrap;
+ size.Width=double.NaN;size.Margin=new Thickness(5,0,7,0);
+ var bar=new DockPanel{Width=530};Put(bar,strip,Dock.Left);Put(bar,pages,Dock.Right);bar.Children.Add(size);
+ var lower=new Viewbox{Child=bar,Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly};
+ panelRight.SizeChanged+=(_,e)=>bar.Width=Math.Max(530,e.NewSize.Width);
+ Put(panelRight,Col(activeTags,fileSearch,pick,lower),Dock.Bottom);
  viewport=new Grid{Background=Surface("#1C1D1F"),ClipToBounds=true};tiles=new(){Margin=new Thickness(4,0,4,0)};surface=new Canvas{VerticalAlignment=VerticalAlignment.Top};surface.Children.Add(tiles);galleryScroll=SlimScroll(surface);viewport.Children.Add(galleryScroll);galleryScroll.ScrollChanged+=(_,e)=>{if(managing&&pitch>0&&((int)(galleryScroll.VerticalOffset/pitch)!=lastRow||e.ViewportWidthChange!=0))DrawGallery(false);};panelRight.Children.Add(viewport);
  resizeDelay?.Stop();resizeDelay=new DispatcherTimer{Interval=TimeSpan.FromMilliseconds(110)};resizeDelay.Tick+=(_,_)=>{resizeDelay.Stop();if(managing)DrawGallery();};
  void Resize(){resizeDelay.Stop();resizeDelay.Start();}

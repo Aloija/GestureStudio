@@ -5,7 +5,7 @@ partial class Studio{
  if(!mods.HasFlag(ModifierKeys.Control))selectedDirs.Clear();
  if(mods.HasFlag(ModifierKeys.Shift)&&first>=0){for(int i=Math.Min(first,last);i<=Math.Max(first,last);i++)selectedDirs.Add(shownDirs[i].Key);}
  else{if(!selectedDirs.Add(n.Key))selectedDirs.Remove(n.Key);dirAnchor=n.Key;}
- if(inspector?.Visibility==Visibility.Visible&&!filtering&&!brushMode)folderTargets=MenuTargets(n).Select(x=>x.Path).ToArray();RememberPosition();active=n;cfg.LastFolder=n.Key;selection.Clear();anchor=-1;galleryScroll.ScrollToTop();HighlightDirs();if(fileSearch.Text.Length>0)fileSearch.Clear();else ReloadGallery();RestorePosition();
+ if(inspector?.Visibility==Visibility.Visible&&!filtering&&!brushMode)folderTargets=MenuTargets(n).Select(x=>x.Path).ToArray();RememberPosition();active=n;pendingFolder=null;cfg.LastFolder=n.Key;selection.Clear();anchor=-1;galleryScroll.ScrollToTop();HighlightDirs();if(fileSearch.Text.Length>0)fileSearch.Clear();else ReloadGallery();RestorePosition();
  if(selectedDirs.Count>1)treeInfo.Text="Выбрано папок: "+selectedDirs.Count;}
  void Context(string title,params (string label,Action act)[] items){
  var popup=new System.Windows.Controls.Primitives.Popup{Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint,StaysOpen=false,AllowsTransparency=true};
@@ -24,7 +24,7 @@ partial class Studio{
  else if(!n.Root.Removed(n.Path))n.Root.Hidden.Add(n.Path);}
  while(active!=null&&(!cfg.Folders.Contains(active.Root)||active.Root.Removed(active.Path)))active=active.Parent;
  selectedDirs.Clear();dirAnchor=null;selection.Clear();anchor=-1;galleryScroll.ScrollToTop();}
- Branch[] MenuTargets(Branch n)=>selectedDirs.Contains(n.Key)?shownDirs.Where(x=>selectedDirs.Contains(x.Key)).ToArray():new[]{n};
+ Branch[] MenuTargets(Branch n)=>selectedDirs.Contains(n.Key)&&shownDirs.Contains(n)?shownDirs.Where(x=>selectedDirs.Contains(x.Key)).ToArray():new[]{n};
  void DirMenu(Branch n){
  var nodes=MenuTargets(n);var dirs=nodes.Select(x=>x.Path).Distinct(CI).ToArray();
  Context(dirs.Length==1?n.Title:$"Папок: {dirs.Length}",

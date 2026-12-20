@@ -29,7 +29,7 @@ partial class Studio{
  int Total(Branch b)=>b.Count=b.Files.Count+b.Children.Sum(Total);Total(root);
  foreach(var b in all.Values)b.Children.Sort((x,y)=>StringComparer.CurrentCultureIgnoreCase.Compare(x.Title,y.Title));return root;}
  readonly Dictionary<string,List<string>> directories=new();
- List<Branch> roots=new();HashSet<string> expanded=new(StringComparer.OrdinalIgnoreCase);
+ List<Branch> roots=new();HashSet<string> expanded=>cfg.ExpandedFolders;string pendingFolder;
  Branch active;bool managing;StackPanel treePanel;ScrollViewer treeView;TextBox treeSearch;TextBlock treeInfo;
  static readonly StringComparer CI=StringComparer.OrdinalIgnoreCase;
  static bool Has(string s,string text)=>s.Contains(text,StringComparison.CurrentCultureIgnoreCase);
@@ -48,7 +48,7 @@ partial class Studio{
   treeSearch.Clear();Rows();treeView.ScrollToTop();
  }
  void Manage(){
- Capture();collection=0;selectedDirs.Clear();dirAnchor=null;managing=true;galleryEpoch++;selection.Clear();active=null;treePanel=Col();treeView=SlimScroll(treePanel);
+ Capture();collection=0;selectedDirs.Clear();dirAnchor=null;managing=true;galleryEpoch++;selection.Clear();active=null;pendingFolder=cfg.LastFolder;treePanel=Col();treeView=SlimScroll(treePanel);
  treeView.ScrollChanged+=(sender,e)=>{if(sender==treeView&&managing&&collection==0&&e.OriginalSource==treeView)PaintRows(false);};
  treeSearch=Box("",160);treeSearch.ToolTip="Поиск по названию или тегам папки";treeSearch.TextChanged+=(_,_)=>Rows();
  treeInfo=T("",12,muted);
@@ -67,16 +67,36 @@ var header=Navigation(1);
  var adapt=new Viewbox{Stretch=Stretch.Uniform,StretchDirection=StretchDirection.DownOnly,Child=columns};slot=new Grid{Children={adapt}};var shelf=Inspect(slot);
  void Fit(){columns.Width=Math.Max(cfg.HideTree?480:730,slot.ActualWidth-2);columns.ColumnDefinitions[0].MaxWidth=columns.Width-405;columns.Height=Math.Max(295,slot.ActualHeight-2);}
  switchTree();slot.SizeChanged+=(_,_)=>Fit();Fit();body.Children.Add(shelf);
-Page(body);BuildTree();RestorePosition();if(!cfg.HideTags)InspectTags();
+Page(body);BuildTree();if(!cfg.HideTags)Batch();
  foreach(var f in cfg.Folders.ToArray())if(!cache.ContainsKey(f.Id)&&File.Exists(Data.Index(f)))Index(f,false);
  }
  static IEnumerable<Branch> Flatten(Branch node){yield return node;foreach(var c in node.Children)foreach(var sub in Flatten(c))yield return sub;}
  void BuildTree(){
- if(collection>0)return;var previous=active?.Key??cfg.LastFolder;
+ if(collection>0)return;var previous=active?.Key;
  roots=cfg.Folders.Select(f=>Tree(f,cache.GetValueOrDefault(f.Id)??Array.Empty<string>(),directories.GetValueOrDefault(f.Id)??new())).ToList();
- active=roots.SelectMany(Flatten).FirstOrDefault(n=>n.Key==previous)??roots.FirstOrDefault();
+ var wanted=pendingFolder??previous;
+ active=roots.SelectMany(Flatten).FirstOrDefault(n=>CI.Equals(n.Key,wanted));
+ bool restored=pendingFolder!=null&&active!=null;
+ if(restored||string.IsNullOrEmpty(wanted)||!roots.Any(r=>wanted.StartsWith(r.Root.Id+"|",StringComparison.OrdinalIgnoreCase)))pendingFolder=null;
+ active??=roots.FirstOrDefault();
+ if(restored){
+  dirAnchor=active.Key;selectedDirs.Clear();selectedDirs.Add(active.Key);
+  if(folderTargets!=null&&!brushMode&&selection.Count==0)folderTargets=new[]{active.Path};
+ }
  if(active?.Key!=previous){selection.Clear();galleryScroll.ScrollToTop();anchor=-1;}
- Rows();ReloadGallery();}
+ Rows();ReloadGallery();
+ if(restored){
+  if(offsets.ContainsKey(active.Key))RestorePosition();
+  else{
+   var target=active;
+   Dispatcher.BeginInvoke(DispatcherPriority.Loaded,new Action(()=>{
+    if(!managing||collection!=0||active!=target)return;
+    int index=shownDirs.IndexOf(target);
+    if(index>=0&&index*RowHeight>=treeView.ViewportHeight)treeView.ScrollToVerticalOffset(Math.Max(0,index*RowHeight-treeView.ViewportHeight/2));
+   }));
+  }
+ }
+ }
  int RowHeight=>cfg.FolderLabels?54:38;
  int rowStart,rowEnd;
  List<int> depths=new();

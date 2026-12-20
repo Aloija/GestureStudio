@@ -1,10 +1,10 @@
 partial class Studio{
- Border inspector;RowDefinition shelfRow;DockPanel tagLayout;bool filtering;GridSplitter grip;StackPanel editor;bool brushMode;Mask paintMask;string stampedPath,stampStatus;bool stampAdded;string[] folderTargets;
+ Border inspector;RowDefinition shelfRow;DockPanel tagLayout;bool filtering;GridSplitter grip;DockPanel editor;StackPanel brushPanel;ScrollViewer brushScroll;bool brushMode;Mask paintMask;string stampedPath,stampStatus;bool stampAdded;string[] folderTargets;
  FrameworkElement Inspect(FrameworkElement gallery){
  var grid=new Grid();grid.RowDefinitions.Add(new(){MinHeight=165});shelfRow=new(){Height=new GridLength(0)};grid.RowDefinitions.Add(shelfRow);grid.Children.Add(gallery);
- editor=Col();tagPanel=new(){Wide=true};
- tagLayout=new DockPanel();tagPanel.Query=Box("");var controls=SlimScroll(editor);controls.Width=160;controls.Margin=new Thickness(0,0,10,0);
- Put(tagLayout,controls,Dock.Left);tagLayout.Children.Add(SlimScroll(tagPanel.Rows));
+ editor=new DockPanel{LastChildFill=false,Width=38};brushPanel=Col();tagPanel=new(){Wide=true};
+ tagLayout=new DockPanel();tagPanel.Query=Box("");var controls=brushScroll=SlimScroll(brushPanel);controls.Width=160;
+ Put(tagLayout,editor,Dock.Left);Put(tagLayout,controls,Dock.Left);tagLayout.Children.Add(SlimScroll(tagPanel.Rows));
  inspector=new Border{Child=tagLayout,Padding=new Thickness(9,8,6,6),Background=Surface("#2D2E31"),Margin=new Thickness(10,5,10,7),CornerRadius=new CornerRadius(8),Visibility=Visibility.Collapsed};
  grip=new GridSplitter{Height=5,HorizontalAlignment=HorizontalAlignment.Stretch,VerticalAlignment=VerticalAlignment.Top,Background=Surface("#494A4C"),Visibility=Visibility.Collapsed,ResizeDirection=GridResizeDirection.Rows,ResizeBehavior=GridResizeBehavior.PreviousAndCurrent,Margin=new Thickness(10,0,10,0)};
  grip.DragCompleted+=(_,_)=>{cfg.InspectorHeight=shelfRow.ActualHeight;Save();};
@@ -23,13 +23,17 @@ partial class Studio{
  void PaintInspector(){
  if(filtering||inspector==null||inspector.Visibility!=Visibility.Visible)return;
  var files=folderTargets??selection.ToArray();bool dirs=folderTargets!=null;
- editor.Children.Clear();
- var head=new DockPanel();Put(head,Small("×",CloseInspector),Dock.Right);head.Children.Add(T(brushMode?"Кисть тегов":(dirs?"Папки · ":files.Length==0?"Разметка":"Фото · ")+(files.Length==0?"":files.Length.ToString()),16,mint));editor.Children.Add(head);
- editor.Children.Add(Small(dirs?"Папка":"Выделение",()=>{brushMode=false;Highlights();},!brushMode));
- editor.Children.Add(Small("Кисть",()=>{brushMode=true;folderTargets=null;Highlights();},brushMode));
- if(brushMode){editor.Children.Add(BrushControls());if(stampStatus!=null)editor.Children.Add(Card(Single(Path.GetFileName(stampedPath),12),T(stampStatus,13,mint)));}
- else if(dirs)editor.Children.Add(Single(Path.GetFileName(files[0]),13,muted));
- else if(files.Length==0)editor.Children.Add(T("Выдели фотографии",13,muted));
+ editor.Children.Clear();brushPanel.Children.Clear();brushScroll.Visibility=brushMode?Visibility.Visible:Visibility.Collapsed;
+ void ModeIcon(string key,string tip,Action click,bool selected,Dock dock=Dock.Top){
+  var button=I(key,tip,click);button.Width=32;button.Height=32;button.Content=Glyph(button,key,18);
+  if(selected)Mark(button,true);
+  Put(editor,button,dock);
+ }
+ var target=dirs&&files.Length>0?$"Папки · {files.Length}\n{files[0]}":files.Length>0?$"Фото · {files.Length}":"Выделение";
+ ModeIcon("folder",target,()=>{brushMode=false;if(collection==0&&selection.Count==0&&active!=null)folderTargets=MenuTargets(active).Select(x=>x.Path).ToArray();Highlights();},!brushMode);
+ ModeIcon("brush","Кисть тегов",()=>{brushMode=true;folderTargets=null;Highlights();},brushMode);
+ ModeIcon("exit","Закрыть разметку",CloseInspector,false,Dock.Bottom);
+ if(brushMode){brushPanel.Children.Add(BrushControls());if(stampStatus!=null)brushPanel.Children.Add(Card(Single(Path.GetFileName(stampedPath),12),T(stampStatus,13,mint)));}
  Mask common=files.Length==0?0:AllTags,any=0,local=0,off=0,allLocal=common,allOff=common;
  if(!brushMode)foreach(var f in files){Mask mask=dirs?FolderMask(f):Effective(f);any|=mask;common&=mask;Mask rule=cfg.Tags.GetValueOrDefault(f);local|=RuleOn(rule);off|=RuleOff(rule);allLocal&=RuleOn(rule);allOff&=RuleOff(rule);}
  TagGroups(tagPanel,brushMode?paintMask:any,brushMode?0:local|off,brushMode?paintMask:common,i=>{

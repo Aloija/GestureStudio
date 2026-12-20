@@ -59,6 +59,7 @@ class Settings {
  public bool AutoBackup=true,AutoNext,SyncTones,KeepTimer=true,AutoFocus,Snap=true,AngleGuide,KeepEffects;
  public int Shade=60,SampleSize=3,PaletteCount=6,ToneCount=11,ExtraTime=30,CacheGB=5,GridAlpha=80,GridWeight=15,GridCustom=8;
  public int Brightness,Contrast,LastGrid,LastLevels; public bool LastGray;public double LastBlur;
+ public HashSet<string> ExpandedFolders=new(StringComparer.OrdinalIgnoreCase);
  public string GridColor="#FFFFFF",BackupPath="",LastFolder="";
  public Dictionary<string,string> Keys=new();
  public Dictionary<int,Mask> BrushesByNumber=new();

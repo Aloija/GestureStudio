@@ -39,7 +39,7 @@ partial class Studio:Window{
  [System.Runtime.InteropServices.DllImport("shell32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,ExactSpelling=true)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
  public Studio(){
  SourceInitialized+=(_,_)=>SetTaskbarName();
- Chrome();Theme();Directory.CreateDirectory(Data.Home);cfg=Data.Read<Settings>("settings");Migrate();ApplyTheme();cfg.Tags=new(cfg.Tags,StringComparer.OrdinalIgnoreCase);var ids=Data.Read<IdentityStore>("identities");cfg.Fingerprints=new(ids.Files,CI);cfg.Anchors=new(ids.Folders,CI);if(!cfg.BackgroundChosen&&cfg.Color=="#343434")cfg.Color="#000000";
+ Chrome();Theme();Directory.CreateDirectory(Data.Home);cfg=Data.Read<Settings>("settings");cfg.ExpandedFolders=new(cfg.ExpandedFolders??new(),CI);Migrate();ApplyTheme();cfg.Tags=new(cfg.Tags,StringComparer.OrdinalIgnoreCase);var ids=Data.Read<IdentityStore>("identities");cfg.Fingerprints=new(ids.Files,CI);cfg.Anchors=new(ids.Folders,CI);if(!cfg.BackgroundChosen&&cfg.Color=="#343434")cfg.Color="#000000";
  Title="Gesture Studio";FontFamily=new FontFamily("Segoe UI");FontSize=15;Background=Brushes.Transparent;Foreground=Surface("#FFFFFF");MinHeight=400;MinWidth=555;
  Width=cfg.W;Height=cfg.H;if(cfg.RememberPosition&&double.IsFinite(cfg.X)&&cfg.X+Width>SystemParameters.VirtualScreenLeft+60&&cfg.X<SystemParameters.VirtualScreenLeft+SystemParameters.VirtualScreenWidth-60&&cfg.Y>=SystemParameters.VirtualScreenTop&&cfg.Y<SystemParameters.VirtualScreenTop+SystemParameters.VirtualScreenHeight-50){Left=cfg.X;Top=cfg.Y;}else WindowStartupLocation=WindowStartupLocation.CenterScreen;
  Closing+=(_,_)=>{RememberPosition();building?.Cancel();if(run!=null)Checkpoint();else Capture();if(!fullscreen){var r=RestoreBounds;cfg.X=r.X;cfg.Y=r.Y;cfg.W=r.Width;cfg.H=r.Height;}Save();};
@@ -144,7 +144,7 @@ var main=Col(headline,summary,pair,IndexMeter(),tab,Rule(),regular,num,custom,me
  static string KeyFor(string p)=>Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(p.ToUpperInvariant())));
  void Add(string p){p=Path.TrimEndingDirectorySeparator(Path.GetFullPath(p));var restored=cfg.Folders.Where(x=>x.Restore(p)).ToList();
  if(restored.Count>0){foreach(var src in restored)if(!cache.ContainsKey(src.Id))Index(src,false);Save();Refresh();if(managing){var found=roots.SelectMany(Flatten).FirstOrDefault(n=>CI.Equals(n.Path,p));if(found!=null){for(var a=found.Parent;a!=null;a=a.Parent)expanded.Add(a.Key);Rows();ChooseDir(found,ModifierKeys.None);}}return;}
- var f=cfg.Folders.FirstOrDefault(x=>x.Path.Equals(p,StringComparison.OrdinalIgnoreCase));if(f==null){f=new(){Path=p,Id=KeyFor(p)};cfg.Folders.Add(f);}f.Enabled=true;if(!cache.ContainsKey(f.Id))Index(f,false);else f.Count=cache[f.Id].Length;Save();Refresh();if(managing){active=roots.FirstOrDefault(b=>b.Root==f);selection.Clear();Rows();ReloadGallery();}}
+ var f=cfg.Folders.FirstOrDefault(x=>x.Path.Equals(p,StringComparison.OrdinalIgnoreCase));if(f==null){f=new(){Path=p,Id=KeyFor(p)};cfg.Folders.Add(f);}f.Enabled=true;if(!cache.ContainsKey(f.Id))Index(f,false);else f.Count=cache[f.Id].Length;Save();Refresh();if(managing){active=roots.FirstOrDefault(b=>b.Root==f);pendingFolder=null;cfg.LastFolder=active?.Key??"";selection.Clear();Rows();ReloadGallery();}}
  readonly Dictionary<string,(int files,int dirs,bool saving)> scanState=new();
  StackPanel scanPanel;TextBlock scanLabel;
  StackPanel IndexMeter(){
@@ -173,7 +173,7 @@ var main=Col(headline,summary,pair,IndexMeter(),tab,Rule(),regular,num,custom,me
  }catch(Exception e){Info(f.Path+"\n"+e.Message+"\nСтарый индекс сохранён. Нажми «Обновить», когда папка доступна.");}
  finally{busy.Remove(id);scanState.Remove(id);UpdateMeter();Refresh();}
  }
- void Refresh(){if(folders==null)return;UpdateCount();CountMatches();if(managing)BuildTree();}
+ void Refresh(){if(folders!=null){UpdateCount();CountMatches();}if(managing&&collection==0)BuildTree();}
 }
 
 

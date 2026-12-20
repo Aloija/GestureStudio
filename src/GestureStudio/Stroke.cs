@@ -19,7 +19,7 @@ partial class Studio{
  Dictionary<string,double> offsets=new(CI);
  double treePosition;
  void RememberPosition(){
-  if(!managing||collection!=0||active==null||galleryScroll==null)return;
+  if(!managing||collection!=0||pendingFolder!=null||active==null||galleryScroll==null)return;
   cfg.LastFolder=active.Key;offsets[active.Key]=galleryScroll.VerticalOffset;treePosition=treeView.VerticalOffset;
  }
  void RestorePosition(){

@@ -26,7 +26,9 @@ partial class Studio:Window{
  static void Info(string s)=>Ask(s,"Gesture Studio");
  void Save(){Data.Write("settings",cfg);QueueIdentity();}
  [STAThread]public static void Main(string[] args){
- try{SetCurrentProcessExplicitAppUserModelID("GestureStudio.Desktop");if(args.Contains("--test")){Test();return;}
+ try{
+ if(args.FirstOrDefault()=="--apply-update"){ApplyUpdate(args);return;}
+ SetCurrentProcessExplicitAppUserModelID("GestureStudio.Desktop");if(args.Contains("--test")){Test();return;}
  using var mutex=new System.Threading.Mutex(true,args.Contains("--startup-test")?null:@"Local\GestureStudioWindow",out var first);if(!first){Info("Gesture Studio уже открыта.");return;}
  var app=new Application();
  AppDomain.CurrentDomain.UnhandledException+=(_,e)=>{if(e.ExceptionObject is Exception ex)ReportError(ex);};
@@ -34,8 +36,14 @@ partial class Studio:Window{
  Data.Home=Path.Combine(Environment.CurrentDirectory,"startup-fixture");
  var win=new Studio{ShowInTaskbar=false,ShowActivated=false,WindowStartupLocation=WindowStartupLocation.Manual,Left=-26000,Top=-26000};
  var timer=new DispatcherTimer{Interval=TimeSpan.FromSeconds(2)};
- timer.Tick+=(_,_)=>{if(!win.managing){if(win.busy.Count>0||win.completedCountEpoch!=win.countEpoch)return;win.Manage();timer.Interval=TimeSpan.FromMilliseconds(400);return;}timer.Stop();var n=win.cache.Values.Sum(v=>v.Length);var nodes=win.roots.SelectMany(Flatten).Count();var shown=win.visible.Count;win.Home();File.WriteAllText("startup-result.txt",$"Visible={win.IsVisible} Loaded={win.IsLoaded} Busy={win.busy.Count} Files={n} Roots={win.cfg.Folders.Count} Nodes={nodes} Thumbs={shown}");win.Close();};timer.Start();app.Run(win);return;}
- RecoverStartup();var main=new Studio();main.Loaded+=(_,_)=>main.Maintenance();app.Run(main);}catch(Exception e){ReportError(e);Info(e.Message);}}
+ timer.Tick+=(_,_)=>{if(!win.managing){if(win.busy.Count>0||win.completedCountEpoch!=win.countEpoch)return;win.Manage();timer.Interval=TimeSpan.FromMilliseconds(400);return;}timer.Stop();var n=win.cache.Values.Sum(v=>v.Length);var nodes=win.roots.SelectMany(Flatten).Count();var shown=win.visible.Count;win.Home();File.WriteAllText("startup-result.txt",$"Visible={win.IsVisible} Loaded={win.IsLoaded} Busy={win.busy.Count} Files={n} Roots={win.cfg.Folders.Count} Nodes={nodes} Thumbs={shown} Build={buildNumber}");win.Close();};timer.Start();app.Run(win);return;}
+ RecoverStartup();var main=new Studio();main.Loaded+=async (_,_)=>{
+  main.Maintenance();main.CheckUpdates();
+  if(args.FirstOrDefault() is "--updated" or "--update-failed"){
+   try{await FinishUpdate(args);}catch(Exception e){ReportError(e);}
+   Info(args[0]=="--updated"?"Обновление установлено. Сборка "+buildNumber:"Установить обновление не удалось. Проверь доступ к папке программы.");
+  }
+ };app.Run(main);}catch(Exception e){ReportError(e);Info(e.Message);}}
  [System.Runtime.InteropServices.DllImport("shell32.dll",CharSet=System.Runtime.InteropServices.CharSet.Unicode,ExactSpelling=true)] static extern int SetCurrentProcessExplicitAppUserModelID(string id);
  public Studio(){
  SourceInitialized+=(_,_)=>SetTaskbarName();

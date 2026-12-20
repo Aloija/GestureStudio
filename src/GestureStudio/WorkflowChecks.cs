@@ -49,6 +49,20 @@ partial class Studio{
   if(offlineThumb.PixelWidth!=thumb.PixelWidth)throw new Exception("Offline cache failed");
   var old=cfg.Mode;mode.SelectedIndex=2;render("blocks.png");mode.SelectedIndex=old;
   Options();render("settings.png");
+  IEnumerable<Button> PageButtons(DependencyObject node){
+   foreach(var child in LogicalTreeHelper.GetChildren(node).OfType<DependencyObject>()){
+    if(child is Button b)yield return b;
+    else foreach(var item in PageButtons(child))yield return item;
+   }
+  }
+  PageButtons(shell).First(b=>Equals(b.Content,"О программе")).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  var statusBefore=updateStatus;
+  available=new(buildNumber+1,"",1,"");ShowUpdateStatus("Доступна новая сборка");
+  render("updates.png");
+  if(installButton.Visibility!=Visibility.Visible)throw new Exception("Update button");
+  available=null;ShowUpdateStatus(statusBefore);
+  if(installButton.Visibility!=Visibility.Collapsed)throw new Exception("No update");
+
   cfg.Keys["Линейка"]="Ctrl+L";Save();
   if(Data.Read<Settings>("settings").Keys["Линейка"]!="Ctrl+L")throw new Exception("Key persistence");
   cfg.Keys.Clear();exitOptions();

@@ -90,7 +90,7 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  static void Test(){
  string root=Path.Combine(Environment.CurrentDirectory,"trial-"+Guid.NewGuid().ToString("N"));Data.Home=root;
  try{
- var sub=Directory.CreateDirectory(Path.Combine(root,"A","B"));var path=Path.Combine(sub.FullName,"rot.jpg");
+ CheckUpdatesOffline(root);var sub=Directory.CreateDirectory(Path.Combine(root,"A","B"));var path=Path.Combine(sub.FullName,"rot.jpg");
  var src=BitmapSource.Create(120,60,96,96,PixelFormats.Bgr24,null,new byte[120*60*3],360);var meta=new BitmapMetadata("jpg");meta.SetQuery("/app1/ifd/{ushort=274}",(ushort)6);var enc=new JpegBitmapEncoder();enc.Frames.Add(BitmapFrame.Create(src,null,meta,null));using(var fs=File.Create(path))enc.Save(fs);
  var b=Data.Decode(path);if(b.PixelWidth!=60||b.PixelHeight!=120)throw new Exception("orientation "+b.PixelWidth);
  var folder=new Folder{Path=sub.Parent.FullName};Data.Scan(folder,_=>{});var list=Data.Load(folder);if(list.Single()!=path)throw new Exception("index");

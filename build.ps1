@@ -9,7 +9,8 @@ try {
     $dist = Join-Path $PSScriptRoot 'dist'
     $publish = Join-Path $dist 'win-x64'
     New-Item -ItemType Directory -Force $publish | Out-Null
-    dotnet publish -p:UseSharedCompilation=false $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:PublishTrimmed=false -o $publish
+    $buildNumber = [DateTime]::UtcNow.ToString("yyyyMMddHHmmss")
+    dotnet publish -p:BuildNumber=$buildNumber -p:UseSharedCompilation=false $project -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -p:DebugType=None -p:DebugSymbols=false -p:PublishTrimmed=false -o $publish
     if ($LASTEXITCODE -ne 0) { throw 'Publish failed.' }
     $exe = Join-Path $publish 'GestureStudio.exe'
     if ($Test) {
@@ -35,6 +36,7 @@ try {
         $files += "$publish\$notice"
     }
     Compress-Archive -LiteralPath $files -DestinationPath $archive -Force -CompressionLevel NoCompression
-    Write-Host "Built $archive"
+    Set-Content -LiteralPath (Join-Path $dist "build-number.txt") -Value $buildNumber -Encoding ascii
+    Write-Host "Built $archive (build-$buildNumber)"
 } finally { Pop-Location }
 

@@ -49,7 +49,7 @@ partial class Studio{
  void SettingsPage(FrameworkElement appearance,FrameworkElement soundPage,FrameworkElement history,FrameworkElement files,DockPanel prior,Border oldCaption,bool resume){
   keyRows=Col();PaintKeys();
   var keys=Col(Card(T("Нажми на сочетание и введи новое. Esc отменяет ввод.",13,muted),keyRows),Card(T("Папки · цифры 1–9 назначают кисти, Ctrl+Z и Ctrl+Y отменяют и повторяют правки. В сессии Esc скрывает инструмент, Del удаляет линию.",14)));
-  var pages=new FrameworkElement[]{appearance,PracticeOptions(),ToolOptions(),LibraryOptions(),soundPage,keys,TaxonomySettings(),Col(FilePanel(),files,history),Card(T("Gesture Studio  1.0",23,mint),T("Практика рисунка по фотографиям"),Small("GitHub",()=>Process.Start(new ProcessStartInfo("https://github.com/Aloija/GestureStudio"){UseShellExecute=true})))};
+  var pages=new FrameworkElement[]{appearance,PracticeOptions(),ToolOptions(),LibraryOptions(),soundPage,keys,TaxonomySettings(),Col(FilePanel(),files,history),UpdatePage()};
   var tabs=Col();tabs.Width=174;var area=new Border{Margin=new Thickness(18,0,0,0)};
   void Select(int selected){
    PaintKeys();area.Child=pages[selected];

@@ -1,10 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
-<PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><NuGetAudit>false</NuGetAudit><Nullable>disable</Nullable><ApplicationIcon>GestureStudio.ico</ApplicationIcon><Version>1.0.0</Version><AssemblyTitle>Gesture Studio</AssemblyTitle><Product>Gesture Studio</Product><Description>Gesture Studio</Description><Company>Gesture Studio</Company></PropertyGroup><ItemGroup><Resource Include="GestureStudio.ico"/></ItemGroup>
+<PropertyGroup><TargetFramework>net8.0-windows</TargetFramework><OutputType>WinExe</OutputType><UseWPF>true</UseWPF><UseWindowsForms>true</UseWindowsForms><NuGetAudit>false</NuGetAudit><Nullable>disable</Nullable><ApplicationIcon>GestureStudio.ico</ApplicationIcon><Version>1.0.0</Version><BuildNumber Condition="'$(BuildNumber)' == ''">$([System.DateTime]::UtcNow.ToString('yyyyMMddHHmmss'))</BuildNumber><AssemblyTitle>Gesture Studio</AssemblyTitle><Product>Gesture Studio</Product><Description>Gesture Studio</Description><Company>Gesture Studio</Company></PropertyGroup><ItemGroup><Resource Include="GestureStudio.ico"/></ItemGroup>
 <ItemGroup><Compile Remove="verify*/**/*.cs;package/**/*.cs" /></ItemGroup><ItemGroup>
 <Reference Include="Microsoft.ML.OnnxRuntime"><HintPath>Models/Microsoft.ML.OnnxRuntime.dll</HintPath></Reference>
 <Content Include="Models/onnxruntime*.dll" Link="%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" ExcludeFromSingleFile="true"/>
 <EmbeddedResource Include="Models/*.onnx" LogicalName="%(Filename)%(Extension)" />
-</ItemGroup></Project>
+</ItemGroup><ItemGroup><AssemblyMetadata Include="BuildNumber" Value="$(BuildNumber)" /></ItemGroup>
+</Project>
 
 
 

@@ -1,19 +1,48 @@
 // Weighted clustering over occupied RGB cells. Use original channel means for output.
 static class PhotoPalette{
- // Both modes use precisely the same luminance thresholds, including half-to-even rounding.
+ // Minimize within-band luminance variance over occupied bins only.
+ // Both color and grayscale use the same alpha-weighted partition.
  public static void Tonal(byte[] pixels,int count,bool gray){
-  int Index(int i)=>(int)Math.Round(((pixels[i]*19+pixels[i+1]*183+pixels[i+2]*54)>>8)*(count-1)/255d);
-  var bins=new Cell[count];
-  if(!gray)for(int i=0;i<pixels.Length;i+=4){
-   int alpha=pixels[i+3];ref var cell=ref bins[Index(i)];
-   cell.N+=alpha;cell.B+=pixels[i]*alpha;cell.G+=pixels[i+1]*alpha;cell.R+=pixels[i+2]*alpha;
+  int Luma(int i)=>(pixels[i]*19+pixels[i+1]*183+pixels[i+2]*54)>>8;
+  var hist=new Cell[256];
+  for(int i=0;i<pixels.Length;i+=4){
+   int a=pixels[i+3];ref var cell=ref hist[Luma(i)];
+   cell.N+=a;cell.B+=pixels[i]*a;cell.G+=pixels[i+1]*a;cell.R+=pixels[i+2]*a;
   }
-  var palette=new byte[count*3];
-  for(int j=0;j<count;j++){
-   var v=(byte)(j*255/(count-1));var (b,g,r)=gray||bins[j].N==0?((int)v,(int)v,(int)v):bins[j].Mean();
-   palette[3*j]=(byte)b;palette[3*j+1]=(byte)g;palette[3*j+2]=(byte)r;
+  var values=Enumerable.Range(0,256).Where(v=>hist[v].N>0).ToArray();
+  int length=values.Length;
+  if(length==0)return;
+  count=Math.Clamp(count,1,length);
+  var cost=new double[count+1,length+1];
+  var split=new int[count+1,length+1];
+  for(int end=1;end<=length;end++)cost[0,end]=double.PositiveInfinity;
+  for(int bands=1;bands<=count;bands++){
+   for(int end=bands;end<=length;end++){
+    double best=double.PositiveInfinity,weight=0,sum=0,squares=0;
+    for(int start=end-1;start>=bands-1;start--){
+     int v=values[start];double w=hist[v].N;
+     weight+=w;sum+=w*v;squares+=w*v*v;
+     double error=cost[bands-1,start]+squares-sum*sum/weight;
+     if(error<best){best=error;split[bands,end]=start;}
+    }
+    cost[bands,end]=best;
+   }
   }
-  for(int i=0;i<pixels.Length;i+=4){int j=Index(i)*3;pixels[i]=palette[j];pixels[i+1]=palette[j+1];pixels[i+2]=palette[j+2];}
+  var palette=new (int b,int g,int r)[256];
+  int right=length;
+  for(int band=count;band>0;band--){
+   int left=split[band,right];Cell total=default;
+   for(int j=left;j<right;j++)total.Add(hist[values[j]]);
+   int tone=count==1?values[0]:(band-1)*255/(count-1);
+   var color=gray?(tone,tone,tone):total.Mean();
+   for(int j=left;j<right;j++)palette[values[j]]=color;
+   right=left;
+  }
+  for(int i=0;i<pixels.Length;i+=4){
+   if(pixels[i+3]==0)continue;
+   var c=palette[Luma(i)];
+   pixels[i]=(byte)c.b;pixels[i+1]=(byte)c.g;pixels[i+2]=(byte)c.r;
+  }
  }
  struct Cell{
   public long B,G,R,N;

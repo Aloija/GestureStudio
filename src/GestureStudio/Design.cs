@@ -99,7 +99,7 @@ partial class Studio{
  int lastGrid=3,lastLevels=3;
  void ToggleImageTool(bool grid){
  if(grid){gridSize=gridSize==0?lastGrid:0;DrawGrid();}else{levels=levels==0?lastLevels:0;Filter();}PaintTools();}
- string LevelLabel(int n)=>n+(gray?(n==5?" тонов":" тона"):(n==5?" цветов":" цвета"));
+ string LevelLabel(int n)=>n+(gray?(n>=5?" тонов":" тона"):(n>=5?" цветов":" цвета"));
  int[] GridOptions()=>new[]{3,2}.Concat(new[]{5,10,cfg.GridCustom}.Distinct().OrderBy(x=>x)).ToArray();
  static string MenuState(string name,bool active)=>active?"✓"+name:name;
  static Button MenuChoice(string label,Action action){
@@ -113,7 +113,7 @@ partial class Studio{
  void Menu(Button b,bool grid){
   var menu=new System.Windows.Controls.Primitives.Popup{PlacementTarget=b,Placement=grid!=cfg.MirrorRails?System.Windows.Controls.Primitives.PlacementMode.Left:System.Windows.Controls.Primitives.PlacementMode.Right,StaysOpen=false,AllowsTransparency=true};
   var items=Col(Single(grid?"Сетка":"Постеризация",13,mint));items.MinWidth=148;
-  foreach(int v in grid?GridOptions():new[]{2,3,4,5}){
+  foreach(int v in grid?GridOptions():new[]{2,3,4,5,6}){
    string label=grid?v switch{3=>"Трети",2=>"Пополам",_=>v+((v%100 is >=11 and <=14)?" квадратов":(v%10) switch{1=>" квадрат",2 or 3 or 4=>" квадрата",_=>" квадратов"})}:LevelLabel(v);
    bool on=v==(grid?lastGrid:lastLevels);
    items.Children.Add(MenuChoice((on?"✓":"")+label,()=>{menu.IsOpen=false;if(grid){lastGrid=gridSize=v;DrawGrid();}else{lastLevels=levels=v;Filter();}PaintTools();}));

@@ -25,13 +25,14 @@ partial class Studio{
   if(InsertCropGroup(Bit(1)|Bit(cropIndex))!=(Bit(1)|Bit(cropIndex+1)))throw new Exception("Crop migration");
   if(names[107]!="В полный рост"||(conflicts[107]&Bit(108))==0||names[114]!="По бёдра"||(conflicts[114]&Bit(109))==0||!groups[cropIndex].Take(4).SequenceEqual(new[]{107,108,114,109})||GroupOrder(11).SkipWhile(i=>definitions[i].Id!="motion").Skip(1).First()!=cropIndex)throw new Exception("Crop");
   var testPixels=new byte[500*4];
-  for(int i=0;i<500;i++){int j=i*4;testPixels[j]=(byte)(12+i/100*58);testPixels[j+1]=(byte)(8+i/100*60);testPixels[j+2]=(byte)(16+i/100*59);testPixels[j+3]=255;}
+  for(int i=0;i<500;i++){int j=i*4;testPixels[j]=(byte)(12+i/80*18);testPixels[j+1]=(byte)(8+i/80*20);testPixels[j+2]=(byte)(16+i/80*19);testPixels[j+3]=255;}
   var testPhoto=BitmapSource.Create(500,1,96,96,PixelFormats.Bgra32,null,testPixels,2000);testPhoto.Freeze();
-  for(int n=2;n<=5;n++){
+  for(int n=2;n<=6;n++){
    var result=new int[500];Data.Filter(testPhoto,false,n).CopyPixels(result,2000,0);
    if(result.Distinct().Count()!=n||result.Any(x=>(x&255)==0))throw new Exception("Palette size "+n);
    var chroma=result.ToArray();Data.Filter(testPhoto,true,n).CopyPixels(result,2000,0);
    if(Enumerable.Range(0,result.Length).GroupBy(k=>result[k]).Any(g=>g.Select(k=>chroma[k]).Distinct().Count()!=1))throw new Exception("Tone boundaries");
+   if(result.Distinct().Count()!=n||!result.Contains(-1)||!result.Contains(unchecked((int)0xff000000)))throw new Exception("Dark photo tones "+n);
    if(result.Any(x=>(x&255)!=((x>>8)&255)||(x&255)!=((x>>16)&255)))throw new Exception("Gray levels");
   }
   if(File.Exists("practice-sample.jpg"))photo.Source=Data.Decode("practice-sample.jpg",1400);

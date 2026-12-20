@@ -7,6 +7,12 @@ partial class Studio{
  accentText.Color=!string.IsNullOrEmpty(cfg.TextAccent)?Rgb(cfg.TextAccent):Light(baseTone)?Color.FromRgb((byte)(c.R*.44),(byte)(c.G*.44),(byte)(c.B*.44)):light<130?Color.FromRgb((byte)(135+c.R*.45),(byte)(135+c.G*.45),(byte)(135+c.B*.45)):c;
  }
  static Mask RemoveBits(Mask bits)=>(bits&AllTags)<<SlotCount;
+ static Mask CycleTag(Mask rule,int i,bool assigned,bool excluded){
+  var bit=Bit(i);
+  rule&=~(bit|RemoveBits(bit));
+  if(excluded)return rule;
+  return assigned?rule|RemoveBits(bit):(rule&~conflicts[i])|bit;
+ }
  static Mask RuleOff(Mask rule)=>(rule>>SlotCount)&AllTags;
  static Mask RuleOn(Mask rule)=>rule&AllTags&activeBits;
  void Migrate(){
@@ -80,7 +86,7 @@ partial class Studio{
    TagGroups(panel,effective,RuleOn(rule)|RuleOff(rule),effective,i=>{
     var bit=Bit(i);bool on=(effective&bit)!=0;
     var b=TagButton(i,()=>{
-     Change(on?(rule&~bit)|RemoveBits(bit):(rule&~conflicts[i]&~RemoveBits(bit))|bit);
+     Change(CycleTag(rule,i,(RuleOn(rule)&bit)!=0,(RuleOff(rule)&bit)!=0));
     });
     bool inherited=on&&(RuleOn(rule)&bit)==0;
     Mark(b,on&&!inherited);

@@ -30,11 +30,11 @@ partial class Studio{
  if(brushMode){editor.Children.Add(BrushControls());if(stampStatus!=null)editor.Children.Add(Card(Single(Path.GetFileName(stampedPath),12),T(stampStatus,13,mint)));}
  else if(dirs)editor.Children.Add(Single(Path.GetFileName(files[0]),13,muted));
  else if(files.Length==0)editor.Children.Add(T("Выдели фотографии",13,muted));
- Mask common=files.Length==0?0:AllTags,any=0,local=0,off=0;
- if(!brushMode)foreach(var f in files){Mask mask=dirs?FolderMask(f):Effective(f);any|=mask;common&=mask;Mask rule=cfg.Tags.GetValueOrDefault(f);local|=RuleOn(rule);off|=RuleOff(rule);}
+ Mask common=files.Length==0?0:AllTags,any=0,local=0,off=0,allLocal=common,allOff=common;
+ if(!brushMode)foreach(var f in files){Mask mask=dirs?FolderMask(f):Effective(f);any|=mask;common&=mask;Mask rule=cfg.Tags.GetValueOrDefault(f);local|=RuleOn(rule);off|=RuleOff(rule);allLocal&=RuleOn(rule);allOff&=RuleOff(rule);}
  TagGroups(tagPanel,brushMode?paintMask:any,brushMode?0:local|off,brushMode?paintMask:common,i=>{
  Mask bit=Bit(i);bool on=(common&bit)!=0;
- var b=TagButton(i,()=>{if(brushMode){paintMask=Toggle(paintMask,i);if((paintMask&Bit(3))==0)paintMask&=~costumeBits;stampStatus=stampedPath=null;Highlights();return;}ApplyBatch(on?0:bit,on?bit:0,files);});
+ var b=TagButton(i,()=>{if(brushMode){paintMask=Toggle(paintMask,i);if((paintMask&Bit(3))==0)paintMask&=~costumeBits;stampStatus=stampedPath=null;Highlights();return;}UpdateRules(files,rule=>CycleTag(rule,i,(allLocal&bit)!=0,(allOff&bit)!=0));});
  b.IsEnabled=brushMode||files.Length>0;Mark(b,brushMode?(paintMask&bit)!=0:on);
  var frame=new Border{Child=b,BorderThickness=new Thickness(1),CornerRadius=new CornerRadius(6),Margin=new Thickness(1)};
  if(!brushMode){

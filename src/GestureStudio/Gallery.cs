@@ -202,11 +202,15 @@ tile.MouseLeftButtonDown+=(_,e)=>{if(brushMode){e.Handled=true;BeginStroke(f);re
  var dock=new DockPanel();Put(dock,Col(title,tags),Dock.Top);Put(dock,Row(Small("‹",()=>Load(-1)),pick,Small("›",()=>Load(1)),Small("Теги",()=>{EditTags(results[i],false,w,()=>Load(0));}),Small("Папка",()=>Reveal(results[i])),Small("Готово",w.Close)),Dock.Bottom);dock.Children.Add(img);w.Body=dock;
  w.PreviewKeyDown+=(_,e)=>{if(Keyboard.Modifiers==ModifierKeys.Control&&e.Key is Key.Z or Key.Y){HistoryStep(e.Key==Key.Y);Load(0);e.Handled=true;return;}if(SlotKey(e,true,results[i])){Load(cfg.AutoNext?1:0);return;}switch(e.Key){case Key.Left:Load(-1);break;case Key.Right:Load(1);break;case Key.Space:if(!selection.Add(results[i]))selection.Remove(results[i]);ShowMark();break;case Key.Escape:w.Close();break;default:return;}e.Handled=true;};Load(0);w.ShowDialog();ReloadGallery();}
  void UndoBatch()=>HistoryStep(false);
- void ApplyBatch(Mask add,Mask remove,string[] targets=null){
- undo=new(CI);
- foreach(var f in targets??selection.ToArray()){var rule=cfg.Tags.GetValueOrDefault(f);undo[f]=rule;
+ void ApplyBatch(Mask add,Mask remove,string[] targets=null)=>UpdateRules(targets,rule=>{
  rule=(rule&~remove)|RemoveBits(remove);
  foreach(int i in SetBits(add&activeBits)){Mask bit=Bit(i);rule=(rule&~conflicts[i]&~RemoveBits(bit))|bit;}
+ return rule;
+ });
+ void UpdateRules(string[] targets,Func<Mask,Mask> change){
+ undo=new(CI);
+ foreach(var f in targets??selection.ToArray()){var rule=cfg.Tags.GetValueOrDefault(f);undo[f]=rule;
+ rule=change(rule);
  if(rule==0)cfg.Tags.Remove(f);else cfg.Tags[f]=rule;}
  resolved.Clear();Save();if(targets==null){selection.Clear();anchor=-1;}if(collection==0&&folderTargets!=null)Rows();ReloadGallery();}
  void Batch()=>InspectTags(selection.Count==0&&collection==0&&active!=null?MenuTargets(active).Select(n=>n.Path).ToArray():null);

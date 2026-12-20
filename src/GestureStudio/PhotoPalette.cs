@@ -1,6 +1,6 @@
 // Weighted clustering over occupied RGB cells. Use original channel means for output.
 static class PhotoPalette{
- // Minimize within-band luminance variance over occupied bins only.
+ // Keep the original evenly spaced levels. Require every band to contain visible pixels.
  // Both color and grayscale use the same alpha-weighted partition.
  public static void Tonal(byte[] pixels,int count,bool gray){
   int Luma(int i)=>(pixels[i]*19+pixels[i+1]*183+pixels[i+2]*54)>>8;
@@ -13,19 +13,20 @@ static class PhotoPalette{
   int length=values.Length;
   if(length==0)return;
   count=Math.Clamp(count,1,length);
+  // Minimum squared error to fixed levels. A value can stay in the current
+  // band or start the next one. This preserves nearest rounding when no band is empty.
   var cost=new double[count+1,length+1];
   var split=new int[count+1,length+1];
-  for(int end=1;end<=length;end++)cost[0,end]=double.PositiveInfinity;
-  for(int bands=1;bands<=count;bands++){
-   for(int end=bands;end<=length;end++){
-    double best=double.PositiveInfinity,weight=0,sum=0,squares=0;
-    for(int start=end-1;start>=bands-1;start--){
-     int v=values[start];double w=hist[v].N;
-     weight+=w;sum+=w*v;squares+=w*v*v;
-     double error=cost[bands-1,start]+squares-sum*sum/weight;
-     if(error<best){best=error;split[bands,end]=start;}
-    }
-    cost[bands,end]=best;
+  for(int j=1;j<=length;j++)cost[0,j]=double.PositiveInfinity;
+  for(int band=1;band<=count;band++){
+   cost[band,band-1]=double.PositiveInfinity;
+   for(int end=band;end<=length;end++){
+    int v=values[end-1];
+    double stay=cost[band,end-1],advance=cost[band-1,end-1];
+    bool start=advance<stay||advance==stay&&band%2==0;
+    split[band,end]=start?end-1:split[band,end-1];
+    int delta=v*(count-1)-255*(band-1);
+    cost[band,end]=Math.Min(stay,advance)+hist[v].N*(double)delta*delta;
    }
   }
   var palette=new (int b,int g,int r)[256];

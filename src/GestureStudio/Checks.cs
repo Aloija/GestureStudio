@@ -1,6 +1,12 @@
 partial class Studio{
  void CheckLibrary(Folder folder,string path,Action<string> render){
  CheckDialogs();
+ Mask originalRule=Bit(8);var tagRule=originalRule;
+ for(int k=0;k<3;k++){
+  tagRule=CycleTag(tagRule,18,(RuleOn(tagRule)&Bit(18))!=0,(RuleOff(tagRule)&Bit(18))!=0);
+  if(tagRule!=(originalRule|(k==0?Bit(18):k==1?RemoveBits(Bit(18)):0)))throw new Exception("Tag cycle");
+ }
+ if((Apply(Bit(18),tagRule)&Bit(18))==0)throw new Exception("Restore inherited angle");
  busy.Add("demo");scanState["demo"]=(1320,21,false);UpdateMeter();
  if(scanPanel.Visibility!=Visibility.Visible||!scanLabel.Text.Contains("21 папок"))throw new Exception("progress");
  busy.Remove("demo");scanState.Remove("demo");UpdateMeter();if(scanPanel.Visibility!=Visibility.Collapsed)throw new Exception("meter remains");

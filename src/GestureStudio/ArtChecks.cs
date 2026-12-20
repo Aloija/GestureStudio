@@ -24,6 +24,15 @@ partial class Studio{
   int cropIndex=Array.FindIndex(definitions,g=>g.Id=="crop");
   if(InsertCropGroup(Bit(1)|Bit(cropIndex))!=(Bit(1)|Bit(cropIndex+1)))throw new Exception("Crop migration");
   if(names[107]!="В полный рост"||(conflicts[107]&Bit(108))==0||names[114]!="По бёдра"||(conflicts[114]&Bit(109))==0||!groups[cropIndex].Take(4).SequenceEqual(new[]{107,108,114,109})||GroupOrder(11).SkipWhile(i=>definitions[i].Id!="motion").Skip(1).First()!=cropIndex)throw new Exception("Crop");
+  for(int n=2;n<=6;n++){
+   var ramp=new byte[256*4];
+   for(int v=0;v<256;v++){
+    for(int c=0;c<3;c++)ramp[v*4+c]=(byte)v;
+    ramp[v*4+3]=(byte)(v<150?255:1);
+   }
+   PhotoPalette.Tonal(ramp,n,true);
+   for(int v=0;v<256;v++)if(ramp[v*4]!=(int)Math.Round(v*(n-1)/255d)*255/(n-1))throw new Exception("Original thresholds "+n+" at "+v);
+  }
   var testPixels=new byte[500*4];
   for(int i=0;i<500;i++){int j=i*4;testPixels[j]=(byte)(12+i/80*18);testPixels[j+1]=(byte)(8+i/80*20);testPixels[j+2]=(byte)(16+i/80*19);testPixels[j+3]=255;}
   var testPhoto=BitmapSource.Create(500,1,96,96,PixelFormats.Bgra32,null,testPixels,2000);testPhoto.Freeze();

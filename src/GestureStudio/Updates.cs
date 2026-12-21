@@ -46,18 +46,46 @@ partial class Studio{
      !digest.Skip(7).All(Uri.IsHexDigit)||url!=$"{ProjectUrl}/releases/download/{tag}/{asset.GetProperty("name").GetString()}")throw new InvalidDataException();
   return new(number,url,size,digest[7..]);
  }
+ static (string Url,string Hash) WebAsset(string tag,string html){
+  const string name="GestureStudio-1.0-win-x64.zip";
+  string path=$"/Aloija/GestureStudio/releases/download/{tag}/{name}";
+  var row=html.Split("</li>").Single(x=>x.Contains($"href=\"{path}\""));
+  var match=System.Text.RegularExpressions.Regex.Match(row,@"value=""sha256:([a-fA-F0-9]{64})""");
+  if(!match.Success)throw new InvalidDataException();
+  return ("https://github.com"+path,match.Groups[1].Value);
+ }
+ static async Task<UpdatePackage> WebRelease(System.Threading.CancellationToken token){
+  using var latest=await updateHttp.SendAsync(new HttpRequestMessage(HttpMethod.Head,ProjectUrl+"/releases/latest"),token);
+  latest.EnsureSuccessStatusCode();
+  var uri=latest.RequestMessage.RequestUri;
+  var tag=uri.Segments.Last();
+  if(uri.AbsoluteUri!=ProjectUrl+"/releases/tag/"+tag||tag.Length!=20||!tag.StartsWith("build-",StringComparison.Ordinal)||
+     !long.TryParse(tag.AsSpan(6),System.Globalization.NumberStyles.None,null,out long number))throw new InvalidDataException();
+  var html=await updateHttp.GetStringAsync(ProjectUrl+"/releases/expanded_assets/"+tag,token);
+  var (url,hash)=WebAsset(tag,html);
+  using var archive=await updateHttp.SendAsync(new HttpRequestMessage(HttpMethod.Head,url),token);
+  archive.EnsureSuccessStatusCode();
+  long size=archive.Content.Headers.ContentLength??0;
+  if(size<=0||size>UpdateLimit)throw new InvalidDataException();
+  return new(number,url,size,hash);
+ }
+ static async Task<UpdatePackage> LatestRelease(System.Threading.CancellationToken token){
+  using var request=new HttpRequestMessage(HttpMethod.Get,ReleaseApi);
+  request.Headers.UserAgent.ParseAdd("GestureStudio/1.0");
+  using var response=await updateHttp.SendAsync(request,token);
+  if((int)response.StatusCode is 403 or 429)return await WebRelease(token);
+  if(response.StatusCode==System.Net.HttpStatusCode.NotFound)return null;
+  response.EnsureSuccessStatusCode();
+  using var doc=JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(token));
+  return ReadRelease(doc.RootElement);
+ }
  async void CheckUpdates(){
   if(checking||updating)return;
   checking=true;available=null;ShowUpdateStatus("Проверяю обновления…");
   try{
-   using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(15));
-   using var request=new HttpRequestMessage(HttpMethod.Get,ReleaseApi);
-   request.Headers.UserAgent.ParseAdd("GestureStudio/1.0");
-   using var response=await updateHttp.SendAsync(request,timeout.Token);
-   if(response.StatusCode==System.Net.HttpStatusCode.NotFound){updateStatus="Опубликованных сборок пока нет";return;}
-   response.EnsureSuccessStatusCode();
-   using var doc=JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(timeout.Token));
-   var package=ReadRelease(doc.RootElement);
+   using var timeout=new System.Threading.CancellationTokenSource(TimeSpan.FromSeconds(30));
+   var package=await LatestRelease(timeout.Token);
+   if(package==null){updateStatus="Опубликованных сборок пока нет";return;}
    if(package.Number>buildNumber)available=package;
    updateStatus=available==null?"Установлена последняя сборка":$"Доступна сборка {package.Number} · {package.Size/1048576d:N0} МБ";
   }catch(Exception e){

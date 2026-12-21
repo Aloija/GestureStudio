@@ -15,6 +15,8 @@ partial class Studio{
   var release=ReadRelease(JsonSerializer.SerializeToElement(new{tag_name=tag,draft=false,prerelease=false,assets=new[]{
    new{name=asset,size=new FileInfo(file).Length,digest="sha256:"+digest,browser_download_url=ProjectUrl+"/releases/download/"+tag+"/"+asset}
   }}));
+  var web=WebAsset(tag,$"<li><a href=\"/Aloija/GestureStudio/releases/download/{tag}/{asset}\"></a><clipboard-copy value=\"sha256:{digest}\"></clipboard-copy></li>");
+  if(web.Url!=release.Url||web.Hash!=release.Hash)throw new Exception("Web release");
   if(release.Number<=buildNumber)throw new Exception("Release comparison");
   try{ExtractUpdate(file,stage.FullName,new string('0',64));throw new Exception("Digest mismatch allowed");}catch(InvalidDataException){}
   ExtractUpdate(file,stage.FullName,release.Hash);

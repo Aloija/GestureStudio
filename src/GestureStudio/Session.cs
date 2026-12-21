@@ -126,12 +126,24 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  }
  void Back(){if(loading||back>=run.Seen.Count-1)return;paused=true;back++;ShowFile(run.Seen[^(back+1)]);}
  void Pause(){if(loading)return;if(raw==null){paused=false;ShowFile(current);return;}if(back!=0){back=0;ShowFile(run.Current);return;}paused=!paused;watch.Restart();Tick();Checkpoint();}
+ bool RecordCompletion(Entry entry){
+ cfg.Log.Add(entry);run.Done++;Save();
+ if(run.Free||run.Done<run.Total)return false;
+ End("Сессия завершена");return true;
+ }
  void Advance(bool completed){
- if(loading||run==null)return;if(back>0){back--;ShowFile(run.Seen[^(back+1)]);return;}
+ if(loading||run==null)return;if(back>0){
+ if(completed&&raw==null)return;
+ if(completed&&run.Skipped.Remove(current,out var skipped)){
+ if(RecordCompletion(skipped with {Date=DateTime.Now}))return;
+ }
+ back--;ShowFile(run.Seen[^(back+1)]);return;}
  if(run.Phase==3){run.Phase=0;run.Elapsed=run.Extra=0;watch.Restart();Tick();return;}
  if(completed&&raw==null)return;
- if(completed){cfg.Log.Add(new(current,DateTime.Now,run.Used,run.Id,run.Free?0:run.Memory?run.Times.Sum():run.Limit));run.Done++;Save();}
- if(!run.Free&&run.Done>=run.Total){End("Сессия завершена");return;}
+ var entry=new Entry(current,DateTime.Now,run.Used,run.Id,run.Free?0:run.Memory?run.Times.Sum():run.Limit);
+ if(completed){if(RecordCompletion(entry))return;}
+ else if(raw!=null)run.Skipped[current]=entry;
+
  run.Elapsed=run.Used=run.Phase=run.Extra=0;
  if(completed&&run.Every>0&&run.Done%run.Every==0&&pool.Count>0){if(cfg.SoundAtStart)Beep();run.Phase=3;}
  Next();

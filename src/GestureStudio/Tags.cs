@@ -47,9 +47,14 @@ partial class Studio{
  filterLabel.Inlines.Clear();bool first=true;foreach(int i in groups[0].Where(i=>(cfg.Filter&Bit(i))!=0)){if(!first)filterLabel.Inlines.Add(new System.Windows.Documents.Run("  |  "){Foreground=Surface(muted)});first=false;filterLabel.Inlines.Add(new System.Windows.Documents.Run(names[i]){Foreground=accentText,FontWeight=FontWeights.SemiBold});var c=MainClause(i);if(c.Include!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run(": "+Summary(c.Include)){Foreground=Surface(muted)});if(c.Exclude!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run(" · "+Summary(c.Exclude)){Foreground=Surface(muted),TextDecorations=TextDecorations.Strikethrough});if((c.Required|c.Missing)!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run(Conditions(c)));}
  if(cfg.Deny!=0)filterLabel.Inlines.Add(new System.Windows.Documents.Run("  |  "+Summary(cfg.Deny)){Foreground=Surface(muted),TextDecorations=TextDecorations.Strikethrough});}filterLabel.ToolTip=FilterName();}
  Grid sessionLayer; Action closeDraft;Border draftCard;
+ static bool InsideTagPanel(UIElement panel,DependencyObject source){
+  while(source is ContentElement content)
+   source=ContentOperations.GetParent(content)??(content as FrameworkContentElement)?.Parent;
+  return panel!=null&&source is Visual&&(panel==source||panel.IsAncestorOf(source));
+ }
  void DismissTagsOutside(object sender,MouseButtonEventArgs e){
   if(e.ChangedButton!=MouseButton.Left||e.OriginalSource is not DependencyObject source)return;
-  bool Inside(UIElement element)=>element!=null&&(element==source||element.IsAncestorOf(source));
+  bool Inside(UIElement element)=>InsideTagPanel(element,source);
   if(closeDraft!=null&&draftCard!=null&&shell.IsAncestorOf(draftCard)){
    if(!Inside(draftCard)){e.Handled=true;closeDraft();}
    return;

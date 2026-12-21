@@ -37,6 +37,7 @@ class Run { public bool Replay; public string[] Direct;public string Queued;
  public Mask? TagMask,Deny;public Dictionary<int,FilterClause> SubjectFilters;
  public string Id=Guid.NewGuid().ToString("N"), Current="";
  public List<Step> Plan=new(); public List<string> Seen=new();
+ public Dictionary<string,Entry> Skipped=new();
  public int Done,Phase; public double Elapsed,Used; public int Extra;
  public bool Memory; public int[] Times;
  public int Rest,Every; public bool Free=>Plan.Count==0;

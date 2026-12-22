@@ -5,7 +5,6 @@ try {
     $project = Join-Path $PSScriptRoot 'src\GestureStudio\GestureStudio.csproj'
     [xml]$xml = Get-Content -LiteralPath $project
     $version = $xml.Project.PropertyGroup.Version
-    if ($version -match '^(\d+\.\d+)\.0$') { $version = $Matches[1] }
     $dist = Join-Path $PSScriptRoot 'dist'
     $publish = Join-Path $dist 'win-x64'
     New-Item -ItemType Directory -Force $publish | Out-Null

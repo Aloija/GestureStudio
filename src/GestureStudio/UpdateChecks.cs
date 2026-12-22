@@ -11,7 +11,7 @@ partial class Studio{
    }
   }
   var digest=Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(file)));
-  const string tag="build-20991231235959",asset="GestureStudio-1.0-win-x64.zip";
+  const string tag="build-20991231235959",asset="GestureStudio-2.3.4-win-x64.zip";
   var release=ReadRelease(JsonSerializer.SerializeToElement(new{tag_name=tag,draft=false,prerelease=false,assets=new[]{
    new{name=asset,size=new FileInfo(file).Length,digest="sha256:"+digest,browser_download_url=ProjectUrl+"/releases/download/"+tag+"/"+asset}
   }}));

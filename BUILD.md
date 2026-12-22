@@ -26,9 +26,9 @@
 
 ## Публикация обновления
 
-После успешного запуска `build.ps1 -Test` опубликуйте ZIP из `dist` как обычный выпуск GitHub Releases. Используйте тег `build-<номер>`, где номер берётся из `dist/build-number.txt` той же сборки. Не меняйте имя ZIP и не заменяйте архив в уже опубликованном выпуске. Приложение сравнивает номера сборок последнего стабильного выпуска и установленной копии.
+После успешного запуска `build.ps1 -Test` опубликуйте ZIP из `dist` как обычный выпуск GitHub Releases. Используйте тег `build-<номер>`, где номер берётся из `dist/build-number.txt` той же сборки. Для переходного выпуска 1.1.0 загрузите ZIP под именем GestureStudio-1.0-win-x64.zip для совместимости с резервной проверкой версии 1.0. Далее используйте полную версию в имени ZIP. Не заменяйте архив в уже опубликованном выпуске. Приложение сравнивает номера сборок последнего стабильного выпуска и установленной копии.
 
-Пример для версии 1.0 с настроенным GitHub CLI
+Пример для версии 1.1.1 с настроенным GitHub CLI
 
     $number = (Get-Content .\dist\build-number.txt -Raw).Trim()
-    gh release create "build-$number" .\dist\GestureStudio-1.0-win-x64.zip --target (git rev-parse HEAD) --title "Gesture Studio 1.0 · $number" --generate-notes
+    gh release create "build-$number" .\dist\GestureStudio-1.1.1-win-x64.zip --target (git rev-parse HEAD) --title "Gesture Studio 1.1.1 · $number" --notes "Описание изменений на русском языке"

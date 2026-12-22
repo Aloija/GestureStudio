@@ -7,6 +7,7 @@ partial class Studio{
  const string ReleaseApi="https://api.github.com/repos/Aloija/GestureStudio/releases/latest";
  const long UpdateLimit=400L*1024*1024;
  static readonly HttpClient updateHttp=new(){Timeout=TimeSpan.FromMinutes(10)};
+ static readonly string appVersion=typeof(Studio).Assembly.GetName().Version.ToString(3);
  static readonly long buildNumber=long.Parse(typeof(Studio).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>().Single(x=>x.Key=="BuildNumber").Value);
  record UpdatePackage(long Number,string Url,long Size,string Hash);
  UpdatePackage available;
@@ -19,7 +20,7 @@ partial class Studio{
   checkButton=Small("Проверить обновления",CheckUpdates);
   installButton=Small("Обновить",InstallUpdate,true);
   ShowUpdateStatus(updateStatus);
-  return Col(Card(T("Gesture Studio  1.0",23,mint),T("Сборка "+buildNumber,13,muted),
+  return Col(Card(T("Gesture Studio  "+appVersion,23,mint),T("Сборка "+buildNumber,13,muted),
    Small("GitHub",()=>Process.Start(new ProcessStartInfo(ProjectUrl){UseShellExecute=true}))),
    Card(T("Обновления",18,mint),updateLabel,Row(checkButton,installButton)));
  }
@@ -47,9 +48,10 @@ partial class Studio{
   return new(number,url,size,digest[7..]);
  }
  static (string Url,string Hash) WebAsset(string tag,string html){
-  const string name="GestureStudio-1.0-win-x64.zip";
-  string path=$"/Aloija/GestureStudio/releases/download/{tag}/{name}";
-  var row=html.Split("</li>").Single(x=>x.Contains($"href=\"{path}\""));
+  string prefix=$"/Aloija/GestureStudio/releases/download/{tag}/";
+  var link=new System.Text.RegularExpressions.Regex(@"href=""("+System.Text.RegularExpressions.Regex.Escape(prefix)+@"GestureStudio-[0-9]+\.[0-9]+(?:\.[0-9]+)?-win-x64\.zip)""");
+  var row=html.Split("</li>").Single(x=>link.IsMatch(x));
+  var path=link.Match(row).Groups[1].Value;
   var match=System.Text.RegularExpressions.Regex.Match(row,@"value=""sha256:([a-fA-F0-9]{64})""");
   if(!match.Success)throw new InvalidDataException();
   return ("https://github.com"+path,match.Groups[1].Value);
@@ -71,7 +73,7 @@ partial class Studio{
  }
  static async Task<UpdatePackage> LatestRelease(System.Threading.CancellationToken token){
   using var request=new HttpRequestMessage(HttpMethod.Get,ReleaseApi);
-  request.Headers.UserAgent.ParseAdd("GestureStudio/1.0");
+  request.Headers.UserAgent.ParseAdd("GestureStudio/"+appVersion);
   using var response=await updateHttp.SendAsync(request,token);
   if((int)response.StatusCode is 403 or 429)return await WebRelease(token);
   if(response.StatusCode==System.Net.HttpStatusCode.NotFound)return null;

@@ -103,8 +103,7 @@ var headline=new DockPanel{Margin=new Thickness(0,0,0,8)};Put(headline,PracticeM
 summary=T("",15,mint);summary.Visibility=Visibility.Collapsed;
 var pair=new System.Windows.Controls.Primitives.UniformGrid{Rows=1,Children={WithPresets(sources,true),WithPresets(filter,false)}};
 start.Width=240;start.HorizontalAlignment=HorizontalAlignment.Center;matches=T("",13,muted);estimate.HorizontalAlignment=matches.HorizontalAlignment=HorizontalAlignment.Center;var foot=Col(estimate,matches,start);foot.Margin=new Thickness(0,8,0,0);
-var savedActions=Row(resume,Small("Сбросить сессию",ConfirmResetSession));savedActions.Visibility=resume.Visibility;
-var main=Col(headline,summary,pair,IndexMeter(),tab,Rule(),regular,num,custom,memory,opts,Rule(),foot,savedActions);main.Width=614;main.Margin=new Thickness(12);
+var main=Col(headline,summary,pair,IndexMeter(),tab,Rule(),regular,num,custom,memory,opts,Rule(),foot,resume);main.Width=614;main.Margin=new Thickness(12);
  var sc=FitPage(main);var dock=new DockPanel();dock.Children.Add(sc);Page(dock,nav);Refresh();
 
 

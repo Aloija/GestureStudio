@@ -26,8 +26,10 @@ partial class Studio{
    };
    timer.Start();
   }
-  Click("Отмена","confirm.png");
-  if(Ask(this,"Завершить занятие или сохранить для продолжения?","Gesture Studio",MessageBoxButton.YesNoCancel,yes:"Завершить",no:"Сохранить")!=MessageBoxResult.Cancel||!clicked)throw new Exception("Dialog cancel");
+  foreach(var (label,expected) in new[]{("Отмена",ExitChoice.Cancel),("Сбросить",ExitChoice.Reset),("Сохранить",ExitChoice.Save),("Завершить",ExitChoice.Finish)}){
+   clicked=false;Click(label,"confirm.png");
+   if(ChooseSessionExit()!=expected||!clicked)throw new Exception("Session exit: "+label);
+  }
   Click("Да","question.png");
   if(Ask(this,"Заменить пресет?","Gesture Studio",MessageBoxButton.YesNo)!=MessageBoxResult.Yes)throw new Exception("Dialog yes");
  }

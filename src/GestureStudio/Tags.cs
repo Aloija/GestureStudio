@@ -59,7 +59,7 @@ partial class Studio{
    if(!Inside(draftCard)){e.Handled=true;closeDraft();}
    return;
   }
-  if(inspector?.Visibility!=Visibility.Visible||filtering||!shell.IsAncestorOf(inspector))return;
+  if(collection==0||inspector?.Visibility!=Visibility.Visible||filtering||!shell.IsAncestorOf(inspector))return;
   if(Inside(inspector)||Inside(grip)||Inside(folderTag)||brushMode&&Inside(viewport))return;
   CloseInspector();
  }

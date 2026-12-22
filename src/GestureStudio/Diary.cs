@@ -204,7 +204,23 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  if(s.run.Done!=1||s.cfg.Log.Count!=before+1||s.cfg.Log.Last().File!=previous||s.cfg.Log.Last().Seconds!=12)throw new Exception("complete skipped");
  s.Back();Wait();s.Advance(true);Wait();
  if(s.run.Done!=1||s.cfg.Log.Count!=before+1)throw new Exception("duplicate completion");
- if(s.current!=next)throw new Exception("queue");s.Advance(true);File.WriteAllText("result.txt","PASS "+root);
+ if(s.current!=next)throw new Exception("queue");s.Advance(true);
+ var baseline=s.cfg.Log.ToArray();
+ var fresh=new[]{path+"reset1.jpg",path+"reset2.jpg"};
+ foreach(var file in fresh)File.Copy(path,file);
+ s.cache[folder.Id]=fresh;s.cfg.Filter=s.cfg.Deny=0;s.cfg.SubjectFilters.Clear();s.cfg.Exclude=true;s.cfg.Favorites=false;
+ s.count.Text="2";s.Start(false);Wait();s.Advance(true);Wait();
+ var resetRun=s.run;s.ResetSession(resetRun);
+ if(s.run!=null||File.Exists(Data.FileOf("run"))||s.cfg.Sessions.ContainsKey(resetRun.Id)||!s.cfg.Log.SequenceEqual(baseline)||!Data.Read<Settings>("settings").Log.SequenceEqual(baseline))throw new Exception("Session reset");
+ void CheckPool(){
+  s.Start(false);Wait();
+  if(!s.pool.Append(s.current).ToHashSet(CI).SetEquals(fresh))throw new Exception("Reset pool");
+ }
+ CheckPool();s.Advance(true);Wait();s.End("Пауза",true);
+ var savedRun=Data.Read<Run>("run");s.ResetSession(savedRun);
+ if(File.Exists(Data.FileOf("run"))||!s.cfg.Log.SequenceEqual(baseline)||JsonSerializer.Deserialize<HistoryPack>(File.ReadAllText(Data.FileOf("before-session-reset"))).Diary.Single().Session!=savedRun.Id)throw new Exception("Saved session reset");
+ CheckPool();s.End("Завершено");
+ File.WriteAllText("result.txt","PASS "+root);
  }catch(Exception e){File.WriteAllText("result.txt",e.ToString());Environment.ExitCode=1;}}
 }
 

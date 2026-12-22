@@ -40,7 +40,7 @@ progress=T("",14);progress.Foreground=Brushes.White;pauseBtn=I("pause","Пауз
 pin=I("pin","Поверх окон · P",Pin);Mark(pin,Topmost);
 var top=new DockPanel();
 var nav=Row(I("focus","Фокусировка",()=>FocusMode(true)),SoundControl(),pin,I("gear","Настройки",Options),I("full","Полный экран · F11",Full));
-progress.MaxWidth=162;Put(top,Tray(new StackPanel{Orientation=Orientation.Horizontal,Children={I("exit","Выйти",Exit),progress}}),Dock.Left);Put(top,Tray(nav),Dock.Right);
+progress.MaxWidth=162;Put(top,Tray(new StackPanel{Orientation=Orientation.Horizontal,Children={I("exit","Выйти",Exit),I("reset","Сбросить сессию",ConfirmResetSession),progress}}),Dock.Left);Put(top,Tray(nav),Dock.Right);
 top.Children.Add(Tray(FitPage(Row(heart,I("exclude","Исключить",Block),I("tag","Теги",TagCurrent),I("folder","Папка · F",FolderHere)))));
  DockPanel.SetDock(top,Dock.Top);root.Children.Add(top);
  Rail();var sidebar=leftTools=Tray(FitPage(tools));sidebar.Width=63;
@@ -168,6 +168,30 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  if(++checkpoint%100==0)Checkpoint();
  }
  void Checkpoint(){if(run!=null){RememberEffects();Data.Write("run",run);}}
+ void ConfirmResetSession(){
+  var activeRun=run;bool wasPaused=paused;
+  if(activeRun!=null)paused=true;
+  try{
+   var session=activeRun??Data.Read<Run>("run");
+   if(Ask(this,"Сбросить сессию? Её записи исчезнут из дневника, а фото снова будут доступны по текущим фильтрам. Предыдущие занятия сохранятся.",Title,MessageBoxButton.YesNo,yes:"Сбросить",no:"Отмена")!=MessageBoxResult.Yes)return;
+   if(run==activeRun)ResetSession(session);
+  }catch(Exception ex){Info(ex.Message);}
+  finally{if(activeRun!=null&&run==activeRun){paused=wasPaused;watch.Restart();}}
+ }
+ void ResetSession(Run session){
+  if(run==null)Capture();
+  var entries=cfg.Log.Where(e=>e.Session==session.Id).ToList();
+  if(entries.Count>0)Data.Write("before-session-reset",new HistoryPack(1,entries,new(),new(),new()));
+  var prior=cfg.Log;
+  cfg.Log=prior.Where(e=>e.Session!=session.Id).ToList();
+  bool hadPreset=cfg.Sessions.Remove(session.Id,out var preset);
+  try{Save();File.Delete(Data.FileOf("run"));}
+  catch{
+   cfg.Log=prior;if(hadPreset)cfg.Sessions[session.Id]=preset;
+   Save();throw;
+  }
+  if(run!=null)End("Сессия сброшена");else Home();
+ }
  void Exit(){bool was=paused;paused=true;var a=Ask(this,"Завершить занятие или сохранить для продолжения?",Title,MessageBoxButton.YesNoCancel,yes:"Завершить",no:"Сохранить");if(a==MessageBoxResult.Cancel){paused=was;watch.Restart();return;}End(a==MessageBoxResult.Yes?"Сессия завершена":"Сессия сохранена",a==MessageBoxResult.No);}
  void End(string text,bool keep=false){
  tick.Stop();photo.LayoutUpdated-=UpdatePractice;RememberEffects();drawings.Clear();version++;filterId++;if(keep)Checkpoint();else File.Delete(Data.FileOf("run"));var log=cfg.Log.Where(e=>e.Session==run.Id).ToArray();

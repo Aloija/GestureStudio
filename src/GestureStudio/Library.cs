@@ -56,8 +56,14 @@ partial class Studio{
 var treeHead=new DockPanel();Put(treeHead,I("plus","Добавить папку",Browse),Dock.Right);foldAll=I("expandAll","Развернуть всё",FoldTree);Put(treeHead,foldAll,Dock.Right);var auto=I("autoTag","Авторазметка по названиям",AutoTagLibrary);auto.Width=30;auto.Margin=new Thickness(1);Put(treeHead,auto,Dock.Right);treeHead.Children.Add(Single("Библиотека",14));Put(left,treeHead,Dock.Top);
  Put(left,Row(T("Поиск",13,muted),treeSearch),Dock.Top);Put(left,IndexMeter(),Dock.Top);Put(left,treeInfo,Dock.Bottom);left.Children.Add(treeView);
 var header=Navigation(1);
- var body=new DockPanel();
- var columns=new Grid();columns.ColumnDefinitions.Add(new(){Width=new GridLength(cfg.PanelWidth),MinWidth=245});columns.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=398});
+ var columns=new Grid{Background=Brushes.Transparent};
+ var body=new DockPanel{Background=Brushes.Transparent};
+ body.MouseLeftButtonDown+=(_,e)=>{
+  if(selection.Count==0||e.OriginalSource is not DependencyObject source||InsideTagPanel(inspector,source))return;
+  if(source==viewport||source==surface||source==tiles||source==galleryScroll||source==treeView||
+     source==body||source==columns||source is ScrollContentPresenter)ClearPhotoSelection();
+ };
+ columns.ColumnDefinitions.Add(new(){Width=new GridLength(cfg.PanelWidth),MinWidth=245});columns.ColumnDefinitions.Add(new(){Width=new GridLength(1,GridUnitType.Star),MinWidth=398});
  var side=new Border{Child=left,Background=Surface("#2D2E31"),CornerRadius=new CornerRadius(10),Margin=new Thickness(10,0,2,10)};
  columns.Children.Add(side);var splitter=new GridSplitter{Width=6,Background=Surface("#44464A"),HorizontalAlignment=HorizontalAlignment.Right,VerticalAlignment=VerticalAlignment.Stretch,ResizeDirection=GridResizeDirection.Columns,ResizeBehavior=GridResizeBehavior.CurrentAndNext,Cursor=Cursors.SizeWE};splitter.DragCompleted+=(_,_)=>{cfg.PanelWidth=columns.ColumnDefinitions[0].ActualWidth;Save();};columns.Children.Add(splitter);Grid slot=null;switchTree=()=>{
   var col=columns.ColumnDefinitions[0];col.MinWidth=cfg.HideTree?0:245;col.Width=new GridLength(cfg.HideTree?0:cfg.PanelWidth);

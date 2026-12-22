@@ -56,7 +56,13 @@ partial class Studio{
  TestOutsideClick(editor);
  if(inspector.Visibility!=Visibility.Visible)throw new Exception("Inside inspector");
  TestOutsideClick(treeView);
- if(inspector.Visibility!=Visibility.Collapsed)throw new Exception("Outside inspector");
+ if(inspector.Visibility!=Visibility.Visible)throw new Exception("Folder click closed inspector");
+ TestOutsideClick(viewport);SelectOne(0,false);
+ TestOutsideClick(clearBatch);clearBatch.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+ if(selection.Count!=0||folderTargets?.Single()!=sub||inspector.Visibility!=Visibility.Visible)throw new Exception("Clear selection with tags");
+ SelectOne(0,false);
+ viewport.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left){RoutedEvent=Mouse.MouseDownEvent});
+ if(selection.Count!=0||anchor!=-1||inspector.Visibility!=Visibility.Visible)throw new Exception("Gallery background");
  InspectTags();brushMode=true;TestOutsideClick(viewport);
  if(!brushMode||inspector.Visibility!=Visibility.Visible)throw new Exception("Brush closed on gallery");
  folderTargets=null;paintMask=256;selectStroke=false;brushAction=1;stroke=new(CI){files[0]};FinishStroke();if((Effective(files[0])&256)==0)throw new Exception("stamp");brushAction=2;stroke=new(CI){files[0]};FinishStroke();brushAction=1;if((Effective(files[0])&256)!=0)throw new Exception("unstamp");CloseInspector();

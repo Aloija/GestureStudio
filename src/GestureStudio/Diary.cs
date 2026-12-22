@@ -200,8 +200,13 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  Wait();s.paused=true;s.Advance(false);Wait();if(!s.paused)throw new Exception("pause on skip");s.run.Phase=3;s.Advance(false);if(!s.paused)throw new Exception("pause on break");if(s.cfg.Log.Count!=1||s.run.Done!=0)throw new Exception("skip");s.Back();Wait();s.Advance(false);Wait();s.paused=false;s.run.Elapsed=61;s.Tick();if(s.cfg.Log.Count!=2||s.run!=null)throw new Exception("timeout");s.seconds.Text="3:20";s.count.Text="12";s.rests.Text="1,1:30";if(s.Plan().Limit!=200||s.Plan().Total!=12||s.Plan().Rest!=90)throw new Exception("custom");s.Start(false);Wait();s.Advance(true);Wait();if(s.run.Phase!=3||s.run.Limit!=90)throw new Exception("break");s.run.Elapsed=91;s.Tick();if(s.run.Phase!=0||s.run.Done!=1)throw new Exception("break end");s.Advance(true);s.ClearJournal();if(s.cfg.Log.Count!=0||s.cfg.Completed.Count!=2)throw new Exception("reset");s.cfg.Tags[folder.Path]=40;s.cfg.Tags[path]=64;var candidates=new HashSet<string>{path,path+"a.jpg"};s.resolved.Clear();s.FilterTags(candidates,40);if(candidates.Single()!=path+"a.jpg"||s.Effective(path)!=72||Apply(40,16)!=48||Apply(40,2)!=2||Apply(40,RemoveBits(2047))!=0)throw new Exception("tags");
  s.Accent("#332244");s.cfg.Filter=40;s.Save();var check=Data.Read<Settings>("settings");if(check.Accent!="#332244"||check.Tags[path]!=64||check.Filter!=40)throw new Exception("persistence");
  s.Home();Render("filter.png");s.Start(false);Wait();if(s.current!=path+"a.jpg")throw new Exception("filtered session");s.Advance(true);s.Home();s.mode.SelectedIndex=0;s.rests.Text="0,60";s.Receive(new[]{path,path+"a.jpg",path});Wait();if(s.pool.Count!=1||s.run.Total!=2)throw new Exception("direct");s.ToggleStrip();Render("strip.png");var next=s.pool.Single();s.QueueNext(next);var previous=s.current;var before=s.cfg.Log.Count;s.run.Used=12;s.Advance(false);Wait();
- s.Back();Wait();s.Advance(true);Wait();
- if(s.run.Done!=1||s.cfg.Log.Count!=before+1||s.cfg.Log.Last().File!=previous||s.cfg.Log.Last().Seconds!=12)throw new Exception("complete skipped");
+ void PressNav(string uid)=>s.controls.Children.OfType<Button>().Single(b=>b.Uid==uid).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+ for(int j=0;j<15;j++){
+  PressNav("prev");PressNav("next");Wait();
+  if(s.back!=0||s.current!=next||s.run.Done!=0||s.run.Skipped.Count!=1)throw new Exception("Rapid back and forward");
+ }
+ PressNav("prev");PressNav("next");PressNav("prev");PressNav("check");PressNav("check");Wait();
+ if(s.back!=0||s.current!=next||s.run.Done!=1||s.cfg.Log.Count!=before+1||s.cfg.Log.Last().File!=previous||s.cfg.Log.Last().Seconds!=12)throw new Exception("complete skipped");
  s.Back();Wait();s.Advance(true);Wait();
  if(s.run.Done!=1||s.cfg.Log.Count!=before+1)throw new Exception("duplicate completion");
  if(s.current!=next)throw new Exception("queue");s.Advance(true);
@@ -219,7 +224,12 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  CheckPool();s.Advance(true);Wait();s.End("Пауза",true);
  var savedRun=Data.Read<Run>("run");s.ResetSession(savedRun);
  if(File.Exists(Data.FileOf("run"))||!s.cfg.Log.SequenceEqual(baseline)||JsonSerializer.Deserialize<HistoryPack>(File.ReadAllText(Data.FileOf("before-session-reset"))).Diary.Single().Session!=savedRun.Id)throw new Exception("Saved session reset");
- CheckPool();s.End("Завершено");
+ CheckPool();
+ var timedPhoto=s.current;
+ s.completeButton.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Left){RoutedEvent=UIElement.PreviewMouseLeftButtonDownEvent});
+ s.countdownLeft=0;s.paused=false;s.run.Elapsed=61;s.Tick();Wait();PressNav("check");
+ if(s.run?.Done!=1||s.cfg.Log.Last().File!=timedPhoto)throw new Exception("Click crossed timeout");
+ s.End("Завершено");
  File.WriteAllText("result.txt","PASS "+root);
  }catch(Exception e){File.WriteAllText("result.txt",e.ToString());Environment.ExitCode=1;}}
 }

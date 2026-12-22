@@ -47,7 +47,18 @@ top.Children.Add(Tray(FitPage(Row(heart,I("exclude","Исключить",Block),
 
 var extraBtn=I("plus","Добавить время · ПКМ интервал",AddTime);extraBtn.MouseRightButtonUp+=(_,_)=>ExtraMenu(extraBtn);
  extraBtn.Visibility=run.Free?Visibility.Collapsed:Visibility.Visible;
- controls=Row(I("prev","Назад",Back),pauseBtn,I("next","Пропустить",()=>Advance(false)),I("check","Готово",()=>Advance(true)),extraBtn);
+ // A timer transition between mouse down and release must not affect the next photo.
+ Button NavigationButton(string icon,string title,Action action){
+  int? pressedOn=null;
+  var button=I(icon,title,()=>{
+   var target=pressedOn;pressedOn=null;
+   if(target==null||target==version)action();
+  });
+  button.PreviewMouseLeftButtonDown+=(_,_)=>pressedOn=version;
+  return button;
+ }
+ completeButton=NavigationButton("check","Готово",()=>Advance(true));
+ controls=Row(NavigationButton("prev","Назад",Back),pauseBtn,NavigationButton("next","Пропустить",()=>Advance(false)),completeButton,extraBtn);
  controls.HorizontalAlignment=HorizontalAlignment.Center;
 var artistic=rightTools=ArtRail();var footer=new Grid();
 var stripBtn=Tray(I("film","Следующий кадр · C",ToggleStrip));stripBtn.HorizontalAlignment=HorizontalAlignment.Left;footer.Children.Add(stripBtn);
@@ -112,19 +123,37 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  if(pool.Count==0){End(busy.Count>0?"Список ещё загружается":"Подходящие фотографии закончились",busy.Count>0);return;}}
  run.Queued=null;HideStrip();run.Current=pool[^1];pool.RemoveAt(pool.Count-1);run.Seen.Add(run.Current);ShowFile(run.Current);}
  Task<BitmapSource> Fetch(string f)=>Task.Run(()=>Data.Decode(f));
- async void ShowFile(string f){
+ enum PhotoAction { Back,Forward,Complete }
+ readonly Queue<(PhotoAction Action,int Seen)> pendingPhotos=new();
+ Button completeButton;
+ void DrainPhotoActions(){
+  while(run!=null&&!loading&&pendingPhotos.TryDequeue(out var action)){
+   if(action.Action==PhotoAction.Back)Back();
+   else if(action.Action==PhotoAction.Forward)Advance(false);
+   else if(run.Seen.Count-back<=action.Seen)Advance(true);
+  }
+ }
+ async void ShowFile(string f,bool reviewing=false){
+ // History transitions can receive more commands. Never carry a completion onto an unseen photo.
+ completeButton.IsEnabled=reviewing;
  var id=++version;filterId++;watch.Reset();loading=true;current=f;raw=null;SwitchSketch();RefreshPalette();DrawGrid();photo.Source=null;message.Text="Загрузка…";message.Visibility=Visibility.Visible;timer.Text="—";Mark(heart,cfg.Star.Contains(f));
  Checkpoint();var task=ahead.Remove(f,out var pre)?pre:Fetch(f);
  foreach(var path in pool.TakeLast(2))if(!ahead.ContainsKey(path))ahead[path]=Fetch(path);
  try{
  var b=await task.WaitAsync(TimeSpan.FromSeconds(25));if(id!=version)return;
  processed=raw=b;angle=0;PaintTools();zoom=1;Transform();frame.Visibility=run.Phase==3&&back==0?Visibility.Hidden:Visibility.Visible;photo.Source=b;RefreshWand();Filter();RefreshPalette();
- await Dispatcher.Yield(DispatcherPriority.Background);if(id!=version)return;loading=false;warning=false;watch.Restart();Tick();
- }catch(Exception e){if(id!=version)return;loading=false;
+ await Dispatcher.Yield(DispatcherPriority.Background);if(id!=version)return;loading=false;completeButton.IsEnabled=true;warning=false;watch.Restart();Tick();
+ }catch(Exception e){if(id!=version)return;loading=false;pendingPhotos.Clear();completeButton.IsEnabled=false;
  if((e is NotSupportedException or FileFormatException)&&back==0&&run.Phase!=3){await Task.Delay(60);if(id==version)Advance(false);return;}
- paused=true;timer.Text="Пауза";message.Text="Файл недоступен. Пробел — повторить, → — пропустить.\n"+f;message.Visibility=Visibility.Visible;pauseBtn.Content=Glyph(pauseBtn,"play");}
+ paused=true;timer.Text="Пауза";message.Text="Файл недоступен. Пробел — повторить, → — пропустить.\n"+f;message.Visibility=Visibility.Visible;pauseBtn.Content=Glyph(pauseBtn,"play");return;}
+ if(id==version)DrainPhotoActions();
  }
- void Back(){if(loading||back>=run.Seen.Count-1)return;paused=true;back++;ShowFile(run.Seen[^(back+1)]);}
+ void Back(){
+ if(run==null)return;
+ if(loading){pendingPhotos.Enqueue((PhotoAction.Back,run.Seen.Count));return;}
+ if(back>=run.Seen.Count-1)return;
+ paused=true;back++;ShowFile(run.Seen[^(back+1)],true);
+ }
  void Pause(){if(loading)return;if(raw==null){paused=false;ShowFile(current);return;}if(back!=0){back=0;ShowFile(run.Current);return;}paused=!paused;watch.Restart();Tick();Checkpoint();}
  bool RecordCompletion(Entry entry){
  cfg.Log.Add(entry);run.Done++;Save();
@@ -132,12 +161,18 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  End("Сессия завершена");return true;
  }
  void Advance(bool completed){
- if(loading||run==null)return;if(back>0){
+ if(run==null)return;
+ if(loading){
+  if(!completed)pendingPhotos.Enqueue((PhotoAction.Forward,run.Seen.Count));
+  else if(completeButton.IsEnabled&&pendingPhotos.LastOrDefault().Action!=PhotoAction.Complete)pendingPhotos.Enqueue((PhotoAction.Complete,run.Seen.Count));
+  return;
+ }
+ if(back>0){
  if(completed&&raw==null)return;
  if(completed&&run.Skipped.Remove(current,out var skipped)){
  if(RecordCompletion(skipped with {Date=DateTime.Now}))return;
  }
- back--;ShowFile(run.Seen[^(back+1)]);return;}
+ back--;ShowFile(run.Seen[^(back+1)],true);return;}
  if(run.Phase==3){run.Phase=0;run.Elapsed=run.Extra=0;watch.Restart();Tick();return;}
  if(completed&&raw==null)return;
  var entry=new Entry(current,DateTime.Now,run.Used,run.Id,run.Free?0:run.Memory?run.Times.Sum():run.Limit);
@@ -209,7 +244,7 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
   if(run!=null)End("Сессия сброшена");else Home();
  }
  void End(string text,bool keep=false){
- tick.Stop();photo.LayoutUpdated-=UpdatePractice;RememberEffects();drawings.Clear();version++;filterId++;if(keep)Checkpoint();else File.Delete(Data.FileOf("run"));var log=cfg.Log.Where(e=>e.Session==run.Id).ToArray();
+ pendingPhotos.Clear();tick.Stop();photo.LayoutUpdated-=UpdatePractice;RememberEffects();drawings.Clear();version++;filterId++;if(keep)Checkpoint();else File.Delete(Data.FileOf("run"));var log=cfg.Log.Where(e=>e.Session==run.Id).ToArray();
  if(focused)FocusMode(false);if(fullscreen)Full();Topmost=false;Alpha(1);run=null;sessionLayer=null;raw=null;photo.Source=null;ahead.Clear();pool=null;Save();Home();summary.Visibility=cfg.SkipSummary?Visibility.Collapsed:Visibility.Visible;summary.Text=$"{text}   ·   Рисунков: {log.Length}   ·   Время: {Clock(log.Sum(e=>e.Seconds))}";}
 void Keys(object sender,KeyEventArgs e){HandleKeys(e);}
 

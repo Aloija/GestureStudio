@@ -37,12 +37,23 @@ class Run { public bool Replay; public string[] Direct;public string Queued;
  public Mask? TagMask,Deny;public Dictionary<int,FilterClause> SubjectFilters;
  public string Id=Guid.NewGuid().ToString("N"), Current="";
  public List<Step> Plan=new(); public List<string> Seen=new();
- public Dictionary<string,Entry> Skipped=new();
+ // File, Seconds and Limit also deserialize skipped entries saved by earlier versions.
+ public record FrameState(string File,double Seconds,int Limit,double? Elapsed=null,int Phase=0,int Extra=0,FrameState AfterBreak=null);
+ public Dictionary<string,FrameState> Skipped=new();
+ public List<FrameState> Interrupted=new();
+ public FrameState AfterBreak;
+ public int RestoredLimit;
+ public FrameState SnapshotFrame()=>new(Current,Used,Free?0:Memory?Times.Sum():Limit,Elapsed,Phase,Extra,AfterBreak);
+ public void RestoreFrame(FrameState frame){
+  Current=frame.File;Used=frame.Seconds;Elapsed=frame.Elapsed??(Memory?0:frame.Seconds);
+  Phase=frame.Phase;Extra=frame.Extra;AfterBreak=frame.AfterBreak;
+  RestoredLimit=Phase==3||Memory||Free?0:frame.Limit;
+ }
  public int Done,Phase; public double Elapsed,Used; public int Extra;
  public bool Memory; public int[] Times;
  public int Rest,Every; public bool Free=>Plan.Count==0;
  public int Total=>Plan.Sum(x=>x.Count);
- public int Limit {get{if(Phase==3)return Rest;if(Memory)return Times[Phase];int i=Done;foreach(var s in Plan){if(i<s.Count)return s.Seconds;i-=s.Count;}return 0;}}
+ public int Limit {get{if(Phase==3)return Rest;if(Memory)return Times[Phase];if(RestoredLimit>0)return RestoredLimit;int i=Done;foreach(var s in Plan){if(i<s.Count)return s.Seconds;i-=s.Count;}return 0;}}
 }
 record FolderChoice(string Path,bool Enabled,bool Deep,bool Only,Dictionary<string,bool> Choices);
 class Settings {

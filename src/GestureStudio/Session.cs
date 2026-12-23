@@ -18,10 +18,13 @@ partial class Studio{
  if(resume){
  bool Allowed(string file)=>cfg.Folders.Any(f=>Folder.Within(file,f.Path)&&f.IsOn(Path.GetDirectoryName(file)));
  r.Seen.RemoveAll(file=>!Allowed(file));
- if(r.Current!=""&&!Allowed(r.Current)){r.Current="";r.Elapsed=r.Used=r.Phase=r.Extra=0;}}
+ r.Interrupted.RemoveAll(frame=>!Allowed(frame.File));
+ if(r.AfterBreak!=null&&!Allowed(r.AfterBreak.File))r.AfterBreak=null;
+ if(r.Current!=""&&!Allowed(r.Current)){r.Current="";r.Elapsed=r.Used=r.Phase=r.Extra=r.RestoredLimit=0;}}
  if(cfg.Favorites)all.IntersectWith(cfg.Star);
  r.TagMask??=cfg.Filter;r.Deny??=cfg.Deny;r.SubjectFilters??=CopyClauses(cfg.SubjectFilters);FilterTags(all,r.TagMask.Value,r.Deny.Value,r.SubjectFilters);all.ExceptWith(excluded);}all.ExceptWith(r.Seen);
- if(all.Count==0&&r.Current==""){Info("Нет подходящих файлов. Проверь папки и фильтры или дождись индексации.");return;}
+ all.ExceptWith(r.Interrupted.Select(x=>x.File));
+ if(all.Count==0&&r.Current==""&&r.Interrupted.Count==0){Info("Нет подходящих файлов. Проверь папки и фильтры или дождись индексации.");return;}
  if(!resume&&File.Exists(Data.FileOf("run"))&&Ask("Заменить незавершённую сессию? Готовые рисунки останутся в дневнике.",Title,MessageBoxButton.YesNo)!=MessageBoxResult.Yes)return;
  pool=all.ToList();if(r.Replay)pool=r.Direct.Where(all.Contains).Reverse().ToList();else Random.Shared.Shuffle(System.Runtime.InteropServices.CollectionsMarshal.AsSpan(pool));
  if(r.Queued!=null)QueueNext(r.Queued,false);
@@ -113,7 +116,14 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  void Block(){if(back!=0||loading||current==null||run.Phase==3)return;if(!cfg.Block.Contains(current))cfg.Block.Add(current);var file=current;Save();Advance(false);Toast("Исключено из практики",()=>{cfg.Block.Remove(file);Save();});}
  void FolderHere(){if(current!=null)Reveal(current);}
  static void Reveal(string file){try{Process.Start("explorer.exe","/select,\""+file+"\"");}catch(Exception e){Info(e.Message);}}
+ bool HasNextPhoto=>pool.Count>0||run.Interrupted.Count>0;
  void Next(){
+ if(run.Interrupted.Count>0){
+  var frame=run.Interrupted[^1];run.Interrupted.RemoveAt(run.Interrupted.Count-1);
+  if(run.Phase==3&&frame.Phase!=3){run.AfterBreak=frame;run.Current=frame.File;}
+  else run.RestoreFrame(frame);
+  run.Seen.Add(run.Current);HideStrip();ShowFile(run.Current);return;
+ }
  if(pool.Count==0&&run.Direct!=null){End("Все выбранные фотографии показаны",false);return;}
  if(pool.Count==0){
  var extra=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -123,12 +133,13 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  if(pool.Count==0){End(busy.Count>0?"Список ещё загружается":"Подходящие фотографии закончились",busy.Count>0);return;}}
  run.Queued=null;HideStrip();run.Current=pool[^1];pool.RemoveAt(pool.Count-1);run.Seen.Add(run.Current);ShowFile(run.Current);}
  Task<BitmapSource> Fetch(string f)=>Task.Run(()=>Data.Decode(f));
- enum PhotoAction { Back,Forward,Complete }
+ enum PhotoAction { Back,Forward,Complete,Pause }
  readonly Queue<(PhotoAction Action,int Seen)> pendingPhotos=new();
  Button completeButton;
  void DrainPhotoActions(){
   while(run!=null&&!loading&&pendingPhotos.TryDequeue(out var action)){
    if(action.Action==PhotoAction.Back)Back();
+   else if(action.Action==PhotoAction.Pause)Pause();
    else if(action.Action==PhotoAction.Forward)Advance(false);
    else if(run.Seen.Count-back<=action.Seen)Advance(true);
   }
@@ -154,7 +165,26 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  if(back>=run.Seen.Count-1)return;
  paused=true;back++;ShowFile(run.Seen[^(back+1)],true);
  }
- void Pause(){if(loading)return;if(raw==null){paused=false;ShowFile(current);return;}if(back!=0){back=0;ShowFile(run.Current);return;}paused=!paused;watch.Restart();Tick();Checkpoint();}
+ void Pause(){
+ if(loading){pendingPhotos.Enqueue((PhotoAction.Pause,run.Seen.Count));return;}
+ if(raw==null){paused=back>0;ShowFile(current);return;}
+ if(back>0){
+  if(!run.Skipped.Remove(current,out var skipped)){Toast("Фото уже просмотрено. Перейди вперёд для продолжения.");return;}
+  // Keep the interrupted photo out of history until it becomes current again.
+  run.Interrupted.Add(run.SnapshotFrame());
+  run.Seen.RemoveAt(run.Seen.Count-1);
+  run.Seen.RemoveAt(run.Seen.Count-back);
+  run.Seen.Add(current);back=0;
+  run.RestoreFrame(skipped);warning=false;
+ }
+ paused=!paused;watch.Restart();Tick();Checkpoint();
+ }
+ void FinishBreak(){
+  run.Phase=0;run.Elapsed=run.Extra=0;
+  if(run.AfterBreak!=null&&run.AfterBreak.File==run.Current){
+   run.RestoreFrame(run.AfterBreak);run.AfterBreak=null;
+  }
+ }
  bool RecordCompletion(Entry entry){
  cfg.Log.Add(entry);run.Done++;Save();
  if(run.Free||run.Done<run.Total)return false;
@@ -170,17 +200,17 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
  if(back>0){
  if(completed&&raw==null)return;
  if(completed&&run.Skipped.Remove(current,out var skipped)){
- if(RecordCompletion(skipped with {Date=DateTime.Now}))return;
+ if(RecordCompletion(new(current,DateTime.Now,skipped.Seconds,run.Id,skipped.Limit)))return;
  }
  back--;ShowFile(run.Seen[^(back+1)],true);return;}
- if(run.Phase==3){run.Phase=0;run.Elapsed=run.Extra=0;watch.Restart();Tick();return;}
+ if(run.Phase==3){FinishBreak();watch.Restart();Tick();Checkpoint();return;}
  if(completed&&raw==null)return;
  var entry=new Entry(current,DateTime.Now,run.Used,run.Id,run.Free?0:run.Memory?run.Times.Sum():run.Limit);
  if(completed){if(RecordCompletion(entry))return;}
- else if(raw!=null)run.Skipped[current]=entry;
+ else if(raw!=null)run.Skipped[current]=run.SnapshotFrame();
 
- run.Elapsed=run.Used=run.Phase=run.Extra=0;
- if(completed&&run.Every>0&&run.Done%run.Every==0&&pool.Count>0){if(cfg.SoundAtStart)Beep();run.Phase=3;}
+ run.Elapsed=run.Used=run.Phase=run.Extra=run.RestoredLimit=0;
+ if(completed&&run.Every>0&&run.Done%run.Every==0&&HasNextPhoto){if(cfg.SoundAtStart)Beep();run.Phase=3;}
  Next();
  }
  int checkpoint;
@@ -194,7 +224,7 @@ var infoTray=Tray(Row(priorColor,swatch,artInfo));
   if(!paused&&back==0){if(dt>3)paused=true;else{r.Elapsed+=dt;if(r.Phase!=3)r.Used+=dt;}}
  double left=r.Limit+r.Extra-r.Elapsed;
  if((!r.Free||r.Phase==3)&&!paused&&back==0&&left<=0){
- if(!(cfg.SoundAtStart&&r.Phase!=3&&(!r.Memory||r.Phase==2)&&r.Every>0&&(r.Done+1)%r.Every==0&&pool.Count>0&&(r.Free||r.Done+1<r.Total)))Beep();if(r.Memory&&r.Phase<2||r.Phase==3){r.Phase=r.Phase==3?0:r.Phase+1;r.Elapsed=r.Extra=0;warning=false;left=r.Limit;Checkpoint();}else{Advance(true);return;}}
+ if(!(cfg.SoundAtStart&&r.Phase!=3&&(!r.Memory||r.Phase==2)&&r.Every>0&&(r.Done+1)%r.Every==0&&HasNextPhoto&&(r.Free||r.Done+1<r.Total)))Beep();if(r.Memory&&r.Phase<2||r.Phase==3){if(r.Phase==3)FinishBreak();else{r.Phase++;r.Elapsed=r.Extra=0;}warning=false;left=r.Limit;Checkpoint();}else{Advance(true);return;}}
  if((!r.Free||r.Phase==3)&&cfg.Warn&&!warning&&left<=cfg.WarnSeconds&&r.Limit>cfg.WarnSeconds&&!paused){warning=true;Beep();}
  var phase=back>0?"Просмотр":r.Phase==3?"Перерыв":r.Memory?new[]{"Изучение","По памяти","Проверка"}[r.Phase]:"";
  progress.Text=(r.Free?"":$"{r.Done+1} / {r.Total}")+"   "+phase+(levels>0?"   "+LevelLabel(levels):"");

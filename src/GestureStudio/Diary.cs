@@ -210,6 +210,22 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  s.Back();Wait();s.Advance(true);Wait();
  if(s.run.Done!=1||s.cfg.Log.Count!=before+1)throw new Exception("duplicate completion");
  if(s.current!=next)throw new Exception("queue");s.Advance(true);
+ // Resume a skipped picture even if the play click arrives during decoding.
+ s.Receive(new[]{path,path+"a.jpg"});Wait();s.countdownLeft=0;
+ var recovered=s.current;var priorCount=s.cfg.Log.Count;
+ s.run.Plan=new(){new(1,60),new(1,5)};
+ s.run.Elapsed=s.run.Used=11;s.run.Extra=5;PressNav("next");Wait();
+ var interrupted=s.current;s.run.Elapsed=s.run.Used=7;
+ PressNav("prev");PressNav("pause");Wait();
+ if(s.paused||s.current!=recovered||s.run.Current!=recovered||s.back!=0||s.run.Extra!=5||s.run.Elapsed<11||s.run.Elapsed>12||s.run.Done!=0)throw new Exception("Resume skipped photo");
+ s.Pause();s.End("Пауза",true);s.Start(true);Wait();
+ if(s.current!=recovered||s.run.Interrupted.Single().File!=interrupted)throw new Exception("Resume saved photo");
+ s.Pause();s.run.Every=1;s.run.Rest=30;PressNav("check");Wait();
+ if(s.current!=interrupted||s.run.Phase!=3||s.run.Done!=1||s.cfg.Log.Last().File!=recovered||s.cfg.Log.Last().Seconds<11)throw new Exception("Return after skipped photo");
+ s.run.Elapsed=31;s.Tick();
+ if(s.run.Limit!=60||s.run.Phase!=0||s.run.Elapsed<7||s.run.Elapsed>8||s.run.Used<7||s.run.Used>8)throw new Exception("Interrupted timer");
+ PressNav("check");
+ if(s.run!=null||s.cfg.Log.Count!=priorCount+2||s.cfg.Log.Last().File!=interrupted)throw new Exception("Resumed photo count");
  var baseline=s.cfg.Log.ToArray();
  var fresh=new[]{path+"reset1.jpg",path+"reset2.jpg"};
  foreach(var file in fresh)File.Copy(path,file);

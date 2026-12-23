@@ -115,7 +115,7 @@ partial class Studio{
     else if(run==null&&folders!=null)Refresh();
     if(run!=null&&run.Direct==null&&f.Enabled){
      var extra=new HashSet<string>(f.Selected(additions.files.ToArray()),CI);
-     if(cfg.Favorites)extra.IntersectWith(cfg.Star);extra.ExceptWith(cfg.Block);extra.ExceptWith(pool);extra.ExceptWith(run.Seen);
+     if(cfg.Favorites)extra.IntersectWith(cfg.Star);extra.ExceptWith(cfg.Block);extra.ExceptWith(pool);extra.ExceptWith(run.Seen);extra.ExceptWith(run.Interrupted.Select(x=>x.File));
      if(cfg.Exclude)extra.ExceptWith(cfg.Completed.Concat(cfg.Log.Where(x=>x.Date>cfg.SkipBefore).Select(x=>x.File)));
      FilterTags(extra,run.TagMask??cfg.Filter,run.Deny??cfg.Deny,run.SubjectFilters);
      foreach(var file in extra){int at=Random.Shared.Next(Math.Max(1,pool.Count-1));pool.Add(file);(pool[at],pool[^1])=(pool[^1],pool[at]);}

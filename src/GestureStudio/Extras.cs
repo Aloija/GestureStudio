@@ -42,6 +42,7 @@ partial class Studio{
  int start=(int)(stripView.HorizontalOffset/102);int end=Math.Min(pool.Count,start+2+(int)(stripView.ViewportWidth/102));
  for(int i=start;i<end;i++){string f=pool[pool.Count-1-i];var img=new Image{Stretch=Stretch.Uniform};
  var b=Small("",()=>QueueNext(f),i==0);b.Content=img;b.Width=96;b.Height=89;b.Padding=new Thickness(3);b.ToolTip=(i==0?"Следующая · ":"Выбрать следующей · ")+Path.GetFileName(f);
+ b.MouseRightButtonUp+=(_,e)=>{e.Handled=true;SessionPhotoMenu(f,true);};
  Canvas.SetLeft(b,i*102);stripCanvas.Children.Add(b);Load(img,f,b);}
  async void Load(Image img,string f,Button b){
  if(small.TryGetValue(f,out var cached)){img.Source=cached;return;}

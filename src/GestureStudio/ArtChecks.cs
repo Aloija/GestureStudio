@@ -1,4 +1,35 @@
 partial class Studio{
+ void TestPhotoMenu(UIElement target,string imageName,string expected){
+  target.RaiseEvent(new MouseButtonEventArgs(Mouse.PrimaryDevice,Environment.TickCount,MouseButton.Right){RoutedEvent=UIElement.MouseRightButtonUpEvent});
+  if(photoPopup?.IsOpen!=true||run!=null&&!paused)throw new Exception("Photo menu not open: "+expected);
+  var card=(Border)photoPopup.Child;
+  var body=(DockPanel)card.Child;
+  Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+  card.UpdateLayout();
+  var actions=body.Children.OfType<WrapPanel>().SelectMany(row=>row.Children.OfType<Button>()).Concat(body.Children.OfType<Button>());
+  var option=actions.FirstOrDefault(b=>Equals(b.Content,expected))??throw new Exception("Missing menu action: "+expected);
+  if(imageName is "session-menu.png" or "group-menu.png"){
+   var rows=(StackPanel)body.Children.OfType<ScrollViewer>().Last().Content;
+   var people=rows.Children.OfType<StackPanel>().SelectMany(group=>group.Children.OfType<DockPanel>())
+    .SelectMany(line=>line.Children.OfType<WrapPanel>()).SelectMany(row=>row.Children.OfType<Border>())
+    .Select(border=>border.Child).OfType<Button>().First(b=>b.Content is WrapPanel p&&p.Children[1] is TextBlock t&&t.Text.Trim()==names[11]);
+   people.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);card.UpdateLayout();
+   if(photoPopup?.IsOpen!=true||(run!=null&&(Effective(current)&Bit(11))==0))throw new Exception("Menu tag click");
+  }
+  if(imageName!=null){
+   var bmp=new RenderTargetBitmap((int)Math.Ceiling(card.ActualWidth),(int)Math.Ceiling(card.ActualHeight),96,96,PixelFormats.Pbgra32);
+   bmp.Render(card);var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));
+   using var output=File.Create(imageName);png.Save(output);
+  }
+  if(expected.EndsWith("⌄")){
+   option.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+   if(photoPopup?.IsOpen!=true)throw new Exception("Menu closed on expand");
+  }
+  if(imageName=="group-menu.png")option.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+  else photoPopup.IsOpen=false;
+  Dispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);
+ }
  void CheckExtras(){
  bool before=paused;paused=true;int old=run.Extra;cfg.ExtraTime=15;AddTime();if(run.Extra!=old+15||timer.Text!="Пауза")throw new Exception("Custom time");cfg.ExtraTime=30;run.Extra=old;paused=before;Tick();}
  void CheckPractice(Action<string> render){

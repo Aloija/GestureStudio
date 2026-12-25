@@ -69,14 +69,21 @@ partial class Studio{
   bool resume=!paused;var session=run;paused=true;Tick();
   EditTags(current,false,null,()=>{if(resume&&run==session&&WindowState!=WindowState.Minimized){paused=false;watch.Restart();Tick();}});
  }
- void EditTags(string path,bool folder,Window owner=null,Action finished=null){
+ void EditTags(string path,bool folder,Window owner=null,Action finished=null,PhotoContext menu=null){
   var host=owner??this;
-  bool inline=owner==null&&run!=null&&sessionLayer!=null;
+  bool inline=menu==null&&owner==null&&run!=null&&sessionLayer!=null;
   var layer=sessionLayer;
   var blocker=new Grid{Background=Brushes.Transparent};
   var popup=new System.Windows.Controls.Primitives.Popup{StaysOpen=false,AllowsTransparency=true,PlacementTarget=(UIElement)host.Content,
    Placement=System.Windows.Controls.Primitives.PlacementMode.Relative,HorizontalOffset=Math.Max(0,host.ActualWidth-368),VerticalOffset=44};
   var body=new DockPanel{Focusable=true,Width=338,Height=Math.Max(220,Math.Min(710,host.ActualHeight-94))};
+  var targets=menu?.Files??new[]{path};
+  if(menu!=null){
+   body.Width=Math.Min(386,SystemParameters.WorkArea.Width-26);
+   body.Height=double.NaN;body.MaxHeight=Math.Min(Math.Clamp(host.ActualHeight-30,480,635),SystemParameters.WorkArea.Height*.72);
+   popup.Placement=System.Windows.Controls.Primitives.PlacementMode.MousePoint;
+   popup.HorizontalOffset=popup.VerticalOffset=0;
+  }
   var pending=new System.Windows.Threading.DispatcherTimer{Interval=TimeSpan.FromMilliseconds(300)};
   void Flush(){if(pending.IsEnabled){pending.Stop();Save();}}
   pending.Tick+=(_,_)=>Flush();
@@ -88,33 +95,44 @@ partial class Studio{
    Focus();finished?.Invoke();
   }
   var panel=new TagPanelState();var title=new DockPanel();
-  Put(title,Small("×",ClosePanel),Dock.Right);Put(title,T("Разметка",16),Dock.Left);
-  title.Children.Add(Single(Path.GetFileName(path),13,muted));Put(body,title,Dock.Top);
-  var parent=FolderMask(Path.GetDirectoryName(path));var rule=cfg.Tags.GetValueOrDefault(path);
-  void Change(Mask next){
-   if(next==rule)return;
-   undo=new(CI){{path,rule}};rule=next;
-   if(rule==0)cfg.Tags.Remove(path);else cfg.Tags[path]=rule;
-   resolved.Clear();pending.Stop();pending.Start();Paint();
+  Put(title,Small("×",ClosePanel),Dock.Right);if(menu==null)Put(title,T("Разметка",16),Dock.Left);
+  title.Children.Add(Single(targets.Length>1?$"Выбрано фото: {targets.Length}":Path.GetFileName(path),13,muted));Put(body,title,Dock.Top);
+  if(menu!=null)PhotoActions(body,path,menu,ClosePanel);
+  void Change(Func<Mask,Mask> change){
+   var prior=new Dictionary<string,Mask>(CI);
+   foreach(var file in targets){
+    var rule=cfg.Tags.GetValueOrDefault(file);var next=change(rule);
+    if(next==rule)continue;
+    prior[file]=rule;
+    if(next==0)cfg.Tags.Remove(file);else cfg.Tags[file]=next;
+   }
+   if(prior.Count==0)return;
+   undo=prior;resolved.Clear();pending.Stop();pending.Start();Paint();
   }
   void Paint(){
-   var effective=Apply(parent,rule);
-   TagGroups(panel,effective,RuleOn(rule)|RuleOff(rule),effective,i=>{
-    var bit=Bit(i);bool on=(effective&bit)!=0;
+   Mask effective=0,common=AllTags,local=0,off=0,allLocal=AllTags,allOff=AllTags;
+   foreach(var file in targets){
+    var active=Effective(file);var rule=cfg.Tags.GetValueOrDefault(file);
+    effective|=active;common&=active;local|=RuleOn(rule);off|=RuleOff(rule);
+    allLocal&=RuleOn(rule);allOff&=RuleOff(rule);
+   }
+   TagGroups(panel,effective,local|off,common,i=>{
+    var bit=Bit(i);bool on=(common&bit)!=0;
     var b=TagButton(i,()=>{
-     Change(CycleTag(rule,i,(RuleOn(rule)&bit)!=0,(RuleOff(rule)&bit)!=0));
+     Change(rule=>CycleTag(rule,i,(allLocal&bit)!=0,(allOff&bit)!=0));
     });
-    bool inherited=on&&(RuleOn(rule)&bit)==0;
+    bool inherited=on&&(local&bit)==0;
     Mark(b,on&&!inherited);
-    if(inherited)b.ToolTip=OriginOf(path,i);
-    else if((RuleOff(rule)&bit)!=0)b.ToolTip="Снят вручную · нажми, чтобы сбросить";
+    if(inherited)b.ToolTip=targets.Length==1?OriginOf(path,i):"Унаследован";
+    else if(!on&&(effective&bit)!=0){b.ToolTip="Есть у части выделенных";Mark(b,true);b.Opacity=.6;}
+    else if((off&bit)!=0)b.ToolTip="Снят вручную · нажми, чтобы сбросить";
     else if(on)b.ToolTip="Назначен вручную · нажми, чтобы снять";
-    if(!on&&(RuleOff(rule)&bit)!=0)((TextBlock)((WrapPanel)b.Content).Children[1]).TextDecorations=TextDecorations.Strikethrough;
+    if((effective&bit)==0&&(off&bit)!=0)((TextBlock)((WrapPanel)b.Content).Children[1]).TextDecorations=TextDecorations.Strikethrough;
     return new Border{Child=b,BorderThickness=new Thickness(1),BorderBrush=inherited?accent:Brushes.Transparent,CornerRadius=new CornerRadius(6)};
    },Paint);
   }
-  panel.Favorites=SlimScroll(null);panel.Favorites.MaxHeight=96;Put(body,panel.Favorites,Dock.Top);
-  Put(body,Row(Small("Наследовать",()=>Change(0)),Small("Без тегов",()=>Change(RemoveBits(AllTags)))),Dock.Bottom);
+  panel.Favorites=SlimScroll(null);panel.Favorites.MaxHeight=menu!=null&&body.MaxHeight<525?54:96;Put(body,panel.Favorites,Dock.Top);
+  Put(body,Row(Small("Наследовать",()=>Change(_=>0)),Small("Без тегов",()=>Change(_=>RemoveBits(AllTags)))),Dock.Bottom);
   body.Children.Add(SlimScroll(panel.Rows));Paint();
   if(inline){
    body.Height=double.NaN;
@@ -123,7 +141,11 @@ partial class Studio{
    closeDraft=ClosePanel;body.Focus();return;
   }
   popup.Child=MenuPanel(body);
-  popup.Closed+=(_,_)=>{Flush();finished?.Invoke();};
+  if(menu!=null)photoPopup=popup;
+  popup.Closed+=(_,_)=>{
+   if(photoPopup==popup)photoPopup=null;
+   try{Flush();menu?.Selected?.Invoke();}finally{finished?.Invoke();}
+  };
   body.PreviewKeyDown+=(_,e)=>{if(e.Key==Key.Escape){e.Handled=true;popup.IsOpen=false;}};
   popup.IsOpen=true;body.Focus();
  }

@@ -79,7 +79,7 @@ partial class Studio{
   photo.LayoutUpdated+=UpdatePractice;
   frame.MouseLeftButtonDown+=BeginMeasure;frame.MouseMove+=ContinueMeasure;frame.MouseLeftButtonUp+=(_,e)=>{if(wandPath!=null)EndStroke(e.GetPosition(frame));FinishDrag();};
   frame.LostMouseCapture+=(_,_)=>{CancelStroke();dragging=false;};
-  frame.MouseRightButtonUp+=(_,e)=>{if(artMode=="")return;e.Handled=true;ArtMenu(e.GetPosition(frame));};
+  frame.MouseRightButtonUp+=(_,e)=>{e.Handled=true;if(artMode=="")SessionPhotoMenu(current);else ArtMenu(e.GetPosition(frame));};
   frame.PreviewMouseWheel+=(_,e)=>{if(artMode!="ruler")return;int idx=Hit(e.GetPosition(frame),out int ignored);if(idx<0)return;
    chosen=idx;var l=Selected;if(l.Infinite&&!sketch.Lines.Any(x=>x.Unit))return;e.Handled=true;Replace(l with{Parts=Math.Clamp(l.Parts+Math.Sign(e.Delta),1,100),Step=0});};
   var rail=artButtons=Col();EffectRow(rail,true);

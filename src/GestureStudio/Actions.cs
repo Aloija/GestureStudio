@@ -43,12 +43,10 @@ partial class Studio{
  void PhotoMenu(int index){
  var file=results[index];if(!selection.Contains(file)){selection.Clear();SelectOne(index,false);}
  var files=selection.ToArray();
- void Change(List<string> list,bool add){var set=new HashSet<string>(files,CI);list.RemoveAll(f=>set.Contains(f));if(add)list.AddRange(files);Save();if(collection>0)Lists(collection==2);else ReloadGallery();}
- bool star=files.All(cfg.Star.Contains),blocked=files.All(cfg.Block.Contains);
- Context(files.Length==1?Path.GetFileName(file):$"Фото: {files.Length}",("Просмотреть",()=>PreviewPhoto(index)),
- ("Назначить теги",()=>{Batch();}),
- (star?"Убрать из избранного":"В избранное",()=>Change(cfg.Star,!star)),(blocked?"Вернуть в практику":"Исключить из практики",()=>Change(cfg.Block,!blocked)),
- ("Открыть расположение",()=>Reveal(file)),("Выбрать все",AllPhotos),("Снять выделение",()=>{selection.Clear();anchor=-1;Highlights();}));}
+ var menu=new PhotoContext(files,false,false,new (string,Action)[]{
+  ("Просмотреть",()=>{var i=results.IndexOf(file);if(i>=0)PreviewPhoto(i);}),("Рисовать",()=>StartFiles(files)),("Выбрать все",AllPhotos),("Снять",ClearPhotoSelection)});
+ EditTags(file,false,this,()=>{if(managing)ReloadGallery();},menu);
+ }
  Button TagButton(int i,Action click){
  var b=Small("",click);b.Padding=new Thickness(6,6,6,6);b.Margin=new Thickness(2);
  b.Content=Row(Glyph(b,TagIcon(i),16),new TextBlock{Text=names[i],Margin=new Thickness(4,0,0,0),MaxWidth=146,TextWrapping=TextWrapping.Wrap,FontSize=13});return b;}

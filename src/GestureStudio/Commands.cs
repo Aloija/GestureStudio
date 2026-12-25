@@ -87,6 +87,7 @@ partial class Studio{
  void ReleaseKey(object sender,KeyEventArgs e){if(original&&(e.Key==heldKey||e.SystemKey==heldKey))ShowOriginal(false);}
  Key heldKey;
  void HandleKeys(KeyEventArgs e){
+  if(photoPopup?.IsOpen==true){if(e.Key==Key.Escape)photoPopup.IsOpen=false;e.Handled=true;return;}
   if(closeDraft!=null){if(e.Key==Key.Escape){e.Handled=true;closeDraft();}return;}
   if(exitOptions!=null){
    if(recording!=null){

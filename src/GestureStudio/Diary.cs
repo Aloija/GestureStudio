@@ -55,19 +55,32 @@ var heading=new DockPanel();var galleryBtn=I("grid","Миниатюры",()=>{cf
  var session=T($"{g.First().Date:HH:mm}   ·   {g.Count()} рис.   ·   {Clock(g.Sum(x=>x.Seconds))}",13,muted);session.Margin=new Thickness(7,8,7,5);var set=g.ToArray();Button again=null;again=Small("Повторить  ⌄",()=>MenuAt(again,("Эти же фото",()=>Repeat(set,true)),("Новые фото",()=>Repeat(set,false))));body.Children.Add(Row(session,again));
 Panel list=cfg.DiaryList?Col():new WrapPanel();int n=0;
  foreach(var x in g){var img=new Image{Width=44,Height=44,Stretch=Stretch.Uniform,Margin=new Thickness(4,2,7,2)};
+ void UndoEntry(){
+  if(Ask("Убрать запись из дневника?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){log.Remove(x);Save();Diary(day);}
+ }
+ async void ViewEntry(){
+  var w=Dialog(Path.GetFileName(x.File),840,800);var full=new Image{Stretch=Stretch.Uniform,Source=img.Source};
+  full.MouseRightButtonUp+=(_,e)=>{e.Handled=true;OpenPhotoMenu(x.File,w,null,("Закрыть просмотр",w.Close));};
+  w.Body=full;w.Show();try{full.Source=await Task.Run(()=>Data.Decode(x.File,2000));}catch{w.Close();Info("Фото недоступно.");}
+ }
+ void DiaryMenu(object sender,MouseButtonEventArgs e){
+  e.Handled=true;
+  OpenPhotoMenu(x.File,this,null,("Просмотреть",ViewEntry),("Повторить",()=>Repeat(new[]{x},true)),("Отменить зачёт",UndoEntry));
+ }
  img.Loaded+=async(_,_)=>{try{await thumbs.WaitAsync();try{if(img.IsLoaded)img.Source=await Task.Run(()=>CachedPhoto(x.File));}finally{thumbs.Release();}}catch{}};
 if(!cfg.DiaryList){
  img.Width=img.Height=Math.Max(145,cfg.ThumbSize-8);img.Margin=new Thickness(3);
  var tile=new Grid{Width=img.Width+8,Height=img.Height+8,Background=Surface("#1C1D20"),Margin=new Thickness(4),Cursor=Cursors.Hand,ToolTip=HistoryTip(x.File)};
  tile.Children.Add(img);
- var pickDiary=CheckEntry(x);var actionRow=Row(pickDiary,I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",()=>{if(Ask("Убрать запись из дневника?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){log.Remove(x);Save();Diary(day);}}));foreach(Button btn in actionRow.Children){btn.Width=30;btn.Margin=new Thickness(1);btn.Padding=new Thickness(2);}var actionsBox=Tray(actionRow);
+ var pickDiary=CheckEntry(x);var actionRow=Row(pickDiary,I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",UndoEntry));foreach(Button btn in actionRow.Children){btn.Width=30;btn.Margin=new Thickness(1);btn.Padding=new Thickness(2);}var actionsBox=Tray(actionRow);
  actionsBox.VerticalAlignment=VerticalAlignment.Bottom;actionsBox.Visibility=Visibility.Hidden;tile.Children.Add(actionsBox);
  tile.MouseEnter+=(_,_)=>actionsBox.Visibility=Visibility.Visible;tile.MouseLeave+=(_,_)=>actionsBox.Visibility=picks.Contains(x.File)?Visibility.Visible:Visibility.Hidden;
- img.MouseLeftButtonUp+=async(_,_)=>{var w=Dialog(Path.GetFileName(x.File),840,800);var full=new Image{Stretch=Stretch.Uniform,Source=img.Source};w.Body=full;w.Show();try{full.Source=await Task.Run(()=>Data.Decode(x.File,2000));}catch{w.Close();Info("Фото недоступно.");}};
+ img.MouseLeftButtonUp+=(_,_)=>ViewEntry();tile.MouseRightButtonUp+=DiaryMenu;
  list.Children.Add(tile);continue;}
+ img.MouseRightButtonUp+=DiaryMenu;
  var row=new Grid{Height=50};foreach(var w in new[]{new GridLength(58),new GridLength(62),new GridLength(1,GridUnitType.Star),new GridLength(144)})row.ColumnDefinitions.Add(new(){Width=w});
  var time=T(Clock(x.Seconds),13);time.Margin=new Thickness(4,0,4,0);Grid.SetColumn(time,1);var name=Single(Path.GetFileName(x.File),13);name.ToolTip=x.File+"\n"+string.Join("\n",log.Where(t=>t.File==x.File).Select(t=>t.Date.ToString("dd.MM.yyyy HH:mm")+"  "+Clock(t.Seconds)));Grid.SetColumn(name,2);
- var actions=Row(CheckEntry(x),I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",()=>{if(Ask("Убрать запись из дневника?",Title,MessageBoxButton.YesNo)==MessageBoxResult.Yes){log.Remove(x);Save();Diary(day);}}));
+ var actions=Row(CheckEntry(x),I("tag","Теги",()=>EditTags(x.File,false)),I("folder","Открыть папку",()=>Reveal(x.File)),I("reset","Отменить зачёт",UndoEntry));
  foreach(Button b in actions.Children){b.Width=32;b.Height=32;b.Margin=new Thickness(2);b.Padding=new Thickness(3);}
  actions.VerticalAlignment=VerticalAlignment.Center;actions.HorizontalAlignment=HorizontalAlignment.Right;Grid.SetColumn(actions,3);
  row.Children.Add(img);row.Children.Add(time);row.Children.Add(name);row.Children.Add(actions);
@@ -106,6 +119,16 @@ var header=new DockPanel();var title=T("Дневник",26);title.FontWeight=Fon
  if(!InsideTagPanel(tagPanel,tagRun)||InsideTagPanel(new Border(),tagRun))throw new Exception("tag text click");
  System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());var s=new Studio();s.cfg.Folders.Add(folder);s.cache[folder.Id]=list;s.Refresh();s.Capture();
  void Render(string file){var el=(FrameworkElement)s.Content;el.Measure(new Size(1000,720));el.Arrange(new Rect(0,0,1000,720));el.UpdateLayout();var bmp=new RenderTargetBitmap(1000,720,96,96,PixelFormats.Pbgra32);bmp.Render(el);if(file=="overlay.png"){byte[] pixel=new byte[4];bmp.CopyPixels(new Int32Rect(20,15,1,1),pixel,4,0);if(Math.Abs(pixel[3]-140)>2)throw new Exception("alpha "+pixel[3]);}var png=new PngBitmapEncoder();png.Frames.Add(BitmapFrame.Create(bmp));using var fs=File.Create(file);png.Save(fs);}
+ void CheckDiaryMenu(){
+  IEnumerable<DependencyObject> Descendants(DependencyObject root){
+   foreach(var child in LogicalTreeHelper.GetChildren(root).OfType<DependencyObject>()){
+    yield return child;
+    foreach(var item in Descendants(child))yield return item;
+   }
+  }
+  var image=Descendants(s.shell).OfType<Image>().First(i=>i.Width>=44);
+  s.TestPhotoMenu(s.cfg.DiaryList?image:(UIElement)image.Parent,"diary-menu.png","Повторить");
+ }
  Rect NavBounds(){
   var bar=(FrameworkElement)((DockPanel)s.caption.Child).Children[^1];
   return new Rect(bar.TranslatePoint(new Point(),s.shell),bar.RenderSize);
@@ -188,6 +211,12 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  var under=new Window{WindowStyle=WindowStyle.None,Background=Brushes.Red,Content=new Border{Background=Brushes.Red},Width=660,Height=820,Top=-26000,Left=-26000,ShowInTaskbar=false,ShowActivated=false};
  s.Width=660;s.Height=820;s.Left=-26000;s.Top=-26000;s.WindowStartupLocation=WindowStartupLocation.Manual;s.ShowInTaskbar=false;s.ShowActivated=false;
  s.Loaded-=s.StartIndexes;under.Show();s.Show();s.UpdateLayout();under.UpdateLayout();
+ s.SetArt("");var menuPause=s.paused;var priorTag=s.cfg.Tags.GetValueOrDefault(s.current);
+ s.TestPhotoMenu(s.frame,"session-menu.png","Отображение  ⌄");
+ if(s.paused!=menuPause)throw new Exception("Photo menu resume");
+ s.paused=true;s.TestPhotoMenu(s.frame,null,"Добавить время  ⌄");
+ if(!s.paused)throw new Exception("Photo menu changed pause");
+ s.paused=menuPause;if(priorTag==0)s.cfg.Tags.Remove(s.current);else s.cfg.Tags[s.current]=priorTag;s.resolved.Clear();s.Save();
  void CheckBlend(double v){
  s.opacityBar.Value=v;s.UpdateLayout();
  var buffer=new RenderTargetBitmap(660,820,96,96,PixelFormats.Pbgra32);
@@ -195,11 +224,11 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  var px=new byte[4];buffer.CopyPixels(new Int32Rect(330,350,1,1),px,4,0);
  if(Math.Abs(px[2]-255*(1-v))>4||px[1]>4||px[0]>4)throw new Exception("blend "+v+" "+string.Join(",",px));}
  s.Options();Render("options.png");s.exitOptions();s.UpdateLayout();
- CheckBlend(1);CheckBlend(0);CheckBlend(.55);s.SetBlur(22);if((s.photo.Effect as System.Windows.Media.Effects.BlurEffect)?.Radius!=22)throw new Exception("blur");s.SetBlur(0);under.Close();System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());if(!s.AllowsTransparency||s.shell.Opacity!=.55)throw new Exception("opacity");s.Overlay();if(s.shell.Opacity!=1)throw new Exception("reset opacity");s.Gray();s.Pause();if(s.timer.Text!="Пауза"||s.message.Text!="")throw new Exception("pause label");s.Pause();if(s.timer.Text=="Пауза")throw new Exception("resume label");s.Advance(true);if(Data.Read<Settings>("settings").Log.Count!=1)throw new Exception("log");var pack=JsonSerializer.Deserialize<HistoryPack>(JsonSerializer.Serialize(s.Pack()));s.MergePack(pack);if(s.cfg.Log.Count!=1)throw new Exception("duplicate import");s.Width=1000;s.Height=720;s.Diary(DateTime.Today.AddDays(-1));s.Diary();if(s.diaryDate!=DateTime.Today)throw new Exception("journal date");Render("journal.png");s.cfg.DiaryList=true;s.Diary();Render("journal-list.png");s.cfg.DiaryList=false;s.cfg.Star.Add(path);s.Lists();Render("star.png");if(NavBounds()!=navBounds)throw new Exception("Favorites navigation moved");if(s.results.Count!=1)throw new Exception("star");s.cfg.Star.Clear();s.cfg.Block.Add(path);s.Lists(true);s.SelectOne(0,false);Render("excluded.png");if(NavBounds()!=navBounds)throw new Exception("Excluded navigation moved");s.restorePhoto.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));if(s.cfg.Block.Count!=0||s.results.Count!=0)throw new Exception("restore photo");s.Home();s.mode.SelectedIndex=3;if(s.Plan().Limit!=30)throw new Exception("memory");s.mode.SelectedIndex=2;if(s.Plan().Total!=17)throw new Exception("mix");s.mode.SelectedIndex=0;s.count.Text="1";s.cache[folder.Id]=new[]{path,path+"a.jpg"};File.Copy(path,path+"a.jpg");s.Start(false);
+ CheckBlend(1);CheckBlend(0);CheckBlend(.55);s.SetBlur(22);if((s.photo.Effect as System.Windows.Media.Effects.BlurEffect)?.Radius!=22)throw new Exception("blur");s.SetBlur(0);under.Close();System.Threading.SynchronizationContext.SetSynchronizationContext(new DispatcherSynchronizationContext());if(!s.AllowsTransparency||s.shell.Opacity!=.55)throw new Exception("opacity");s.Overlay();if(s.shell.Opacity!=1)throw new Exception("reset opacity");s.Gray();s.Pause();if(s.timer.Text!="Пауза"||s.message.Text!="")throw new Exception("pause label");s.Pause();if(s.timer.Text=="Пауза")throw new Exception("resume label");s.Advance(true);if(Data.Read<Settings>("settings").Log.Count!=1)throw new Exception("log");var pack=JsonSerializer.Deserialize<HistoryPack>(JsonSerializer.Serialize(s.Pack()));s.MergePack(pack);if(s.cfg.Log.Count!=1)throw new Exception("duplicate import");s.Width=1000;s.Height=720;s.Diary(DateTime.Today.AddDays(-1));s.Diary();if(s.diaryDate!=DateTime.Today)throw new Exception("journal date");Render("journal.png");CheckDiaryMenu();s.cfg.DiaryList=true;s.Diary();Render("journal-list.png");CheckDiaryMenu();s.cfg.DiaryList=false;s.cfg.Star.Add(path);s.Lists();Render("star.png");if(NavBounds()!=navBounds)throw new Exception("Favorites navigation moved");if(s.results.Count!=1)throw new Exception("star");s.cfg.Star.Clear();s.cfg.Block.Add(path);s.Lists(true);s.SelectOne(0,false);Render("excluded.png");s.TestPhotoMenu(s.visible.Values.First().tile,"excluded-menu.png","Вернуть в практику");if(NavBounds()!=navBounds)throw new Exception("Excluded navigation moved");s.restorePhoto.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));if(s.cfg.Block.Count!=0||s.results.Count!=0)throw new Exception("restore photo");s.Home();s.mode.SelectedIndex=3;if(s.Plan().Limit!=30)throw new Exception("memory");s.mode.SelectedIndex=2;if(s.Plan().Total!=17)throw new Exception("mix");s.mode.SelectedIndex=0;s.count.Text="1";s.cache[folder.Id]=new[]{path,path+"a.jpg"};File.Copy(path,path+"a.jpg");s.Start(false);
  void Wait(){var end=DateTime.UtcNow.AddSeconds(6);while(s.loading&&DateTime.UtcNow<end)Dispatcher.CurrentDispatcher.Invoke(()=>{},DispatcherPriority.ApplicationIdle);if(s.loading||s.raw==null)throw new Exception($"wait failed {s.loading} {s.run?.Seen.Count} {s.message.Text} {s.run?.Done}");}
  Wait();s.paused=true;s.Advance(false);Wait();if(!s.paused)throw new Exception("pause on skip");s.run.Phase=3;s.Advance(false);if(!s.paused)throw new Exception("pause on break");if(s.cfg.Log.Count!=1||s.run.Done!=0)throw new Exception("skip");s.Back();Wait();s.Advance(false);Wait();s.paused=false;s.run.Elapsed=61;s.Tick();if(s.cfg.Log.Count!=2||s.run!=null)throw new Exception("timeout");s.seconds.Text="3:20";s.count.Text="12";s.rests.Text="1,1:30";if(s.Plan().Limit!=200||s.Plan().Total!=12||s.Plan().Rest!=90)throw new Exception("custom");s.Start(false);Wait();s.Advance(true);Wait();if(s.run.Phase!=3||s.run.Limit!=90)throw new Exception("break");s.run.Elapsed=91;s.Tick();if(s.run.Phase!=0||s.run.Done!=1)throw new Exception("break end");s.Advance(true);s.ClearJournal();if(s.cfg.Log.Count!=0||s.cfg.Completed.Count!=2)throw new Exception("reset");s.cfg.Tags[folder.Path]=40;s.cfg.Tags[path]=64;var candidates=new HashSet<string>{path,path+"a.jpg"};s.resolved.Clear();s.FilterTags(candidates,40);if(candidates.Single()!=path+"a.jpg"||s.Effective(path)!=72||Apply(40,16)!=48||Apply(40,2)!=2||Apply(40,RemoveBits(2047))!=0)throw new Exception("tags");
  s.Accent("#332244");s.cfg.Filter=40;s.Save();var check=Data.Read<Settings>("settings");if(check.Accent!="#332244"||check.Tags[path]!=64||check.Filter!=40)throw new Exception("persistence");
- s.Home();Render("filter.png");s.Start(false);Wait();if(s.current!=path+"a.jpg")throw new Exception("filtered session");s.Advance(true);s.Home();s.mode.SelectedIndex=0;s.rests.Text="0,60";s.Receive(new[]{path,path+"a.jpg",path});Wait();if(s.pool.Count!=1||s.run.Total!=2)throw new Exception("direct");s.ToggleStrip();Render("strip.png");var next=s.pool.Single();s.QueueNext(next);var previous=s.current;var before=s.cfg.Log.Count;s.run.Used=12;s.Advance(false);Wait();
+ s.Home();Render("filter.png");s.Start(false);Wait();if(s.current!=path+"a.jpg")throw new Exception("filtered session");s.Advance(true);s.Home();s.mode.SelectedIndex=0;s.rests.Text="0,60";s.Receive(new[]{path,path+"a.jpg",path});Wait();if(s.pool.Count!=1||s.run.Total!=2)throw new Exception("direct");s.ToggleStrip();Render("strip.png");s.TestPhotoMenu((Button)s.stripCanvas.Children[0],"strip-menu.png","Показать следующей");var next=s.pool.Single();s.QueueNext(next);var previous=s.current;var before=s.cfg.Log.Count;s.run.Used=12;s.Advance(false);Wait();
  void PressNav(string uid)=>s.controls.Children.OfType<Button>().Single(b=>b.Uid==uid).RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
  for(int j=0;j<15;j++){
   PressNav("prev");PressNav("next");Wait();
@@ -229,6 +258,12 @@ s.lastGrid=10;s.gridSize=10;s.ToggleImageTool(true);if(s.gridSize!=0)throw new E
  var baseline=s.cfg.Log.ToArray();
  var fresh=new[]{path+"reset1.jpg",path+"reset2.jpg"};
  foreach(var file in fresh)File.Copy(path,file);
+ s.cfg.Star.AddRange(fresh);s.Lists();Render("group.png");s.AllPhotos();
+ s.TestPhotoMenu(s.visible[fresh[0]].tile,"group-menu.png","Снять");
+ var groupSettings=Data.Read<Settings>("settings");
+ if(s.selection.Count!=0||fresh.Any(f=>(groupSettings.Tags.GetValueOrDefault(f)&Bit(11))==0))throw new Exception("Group menu tags");
+ foreach(var file in fresh){s.cfg.Star.Remove(file);s.cfg.Tags.Remove(file);}
+ s.resolved.Clear();s.Home();
  s.cache[folder.Id]=fresh;s.cfg.Filter=s.cfg.Deny=0;s.cfg.SubjectFilters.Clear();s.cfg.Exclude=true;s.cfg.Favorites=false;
  s.count.Text="2";s.Start(false);Wait();s.Advance(true);Wait();
  var resetRun=s.run;s.ResetSession(resetRun);

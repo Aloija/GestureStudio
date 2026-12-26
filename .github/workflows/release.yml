@@ -1,0 +1,84 @@
+name: Publish Gesture Studio
+on:
+  push:
+    branches: [main]
+    paths: [RELEASE.md]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: gesture-studio-release
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - name: Restore MobileSAM and ONNX Runtime
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dir = New-Item -ItemType Directory -Force src/GestureStudio/Models
+          function Download($url,$file) {
+            curl.exe -fsSL --retry 4 -o $file $url
+            if ($LASTEXITCODE) { throw "Download failed: $url" }
+          }
+          foreach ($pkg in 'microsoft.ml.onnxruntime','microsoft.ml.onnxruntime.managed') {
+            Download "https://api.nuget.org/v3-flatcontainer/$pkg/1.20.1/$pkg.1.20.1.nupkg" "$pkg.zip"
+            Expand-Archive "$pkg.zip" $pkg
+          }
+          Copy-Item microsoft.ml.onnxruntime/runtimes/win-x64/native/*.dll $dir
+          Copy-Item microsoft.ml.onnxruntime/LICENSE,microsoft.ml.onnxruntime/ThirdPartyNotices.txt,microsoft.ml.onnxruntime.managed/lib/net8.0/Microsoft.ML.OnnxRuntime.dll $dir
+          Download https://raw.githubusercontent.com/ChaoningZhang/MobileSAM/master/LICENSE "$dir/MobileSAM-LICENSE.txt"
+          Add-Content "$dir/MobileSAM-LICENSE.txt" 'MobileSAM by Zhang et al. https://github.com/ChaoningZhang/MobileSAM ONNX export https://huggingface.co/comet3d/mobile-sam-onnx'
+          foreach ($file in 'mobile-sam-encoder.onnx','mobile-sam-decoder.onnx') {
+            Download "https://huggingface.co/comet3d/mobile-sam-onnx/resolve/main/$file" "$dir/$file"
+          }
+          $hashes = @{
+            'mobile-sam-encoder.onnx'='bee5fb7c94907c8c43677502d4511cd64c58bd9d18038e1735e45f2cf17f4792'
+            'mobile-sam-decoder.onnx'='20b226be3b52997e60f321bc6f84f415aefa4ef2904dbf0d5e41973db154a6b9'
+            'Microsoft.ML.OnnxRuntime.dll'='3a4ecfb8161f7951746c23cde220a0dc282b3eaa3cdec6416f7be3844d1403db'
+            'onnxruntime.dll'='4cb41e89b8bf30578e1dd95e9c40292d61974a4bfcd666409302c4f0c5aa8ce0'
+            'onnxruntime_providers_shared.dll'='3b164f0019863266971843baca9551f015db7e502e2d9c4575f74c6a2bbbb78a'
+          }
+          foreach ($file in $hashes.Keys) {
+            if ((Get-FileHash "$dir/$file").Hash -ne $hashes[$file]) { throw "Invalid hash: $file" }
+          }
+      - run: ./build.ps1 -Test
+        shell: pwsh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            dist/*.zip
+            dist/build-number.txt
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: dist
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="build-$(tr -d '\r\n' < dist/build-number.txt)"
+          [[ "$tag" =~ ^build-[0-9]{14}$ ]]
+          zip=$(ls dist/GestureStudio-*-win-x64.zip)
+          version=$(basename "$zip" -win-x64.zip)
+          digest=sha256:$(sha256sum "$zip" | cut -d' ' -f1)
+          gh release create "$tag" "$zip" --target "$GITHUB_SHA" --draft --title "Gesture Studio ${version#GestureStudio-}" --notes-file RELEASE.md
+          test "$(gh release view "$tag" --json assets --jq '.assets[0].digest')" = "$digest"
+          gh release edit "$tag" --draft=false --latest
+          gh api "repos/$GITHUB_REPOSITORY/releases/latest" | jq -e --arg tag "$tag" --arg digest "$digest" '.tag_name==$tag and .assets[0].digest==$digest'
